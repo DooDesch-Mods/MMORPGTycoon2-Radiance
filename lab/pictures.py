@@ -6,7 +6,7 @@ from pathlib import Path
 import lab
 
 tag, package, *views = sys.argv[1:]
-if views and "mushroom" not in views: views.append("mushroom")
+if views: views += [v for v in ("mushroom", "coast") if v not in views]
 here = Path(__file__).resolve().parent
 # The live build reads the shader files, so the look can change without a build.
 # Files newer than that build may need another plugin, then the package with its own copy runs.
