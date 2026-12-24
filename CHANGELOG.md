@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.3
+
+### Fixed
+
+- Water far from the camera showed a fine pattern of dots, and steep waves of MT2 Waves showed flat blue spots. The water mirrored itself there. It now mirrors only what stands above it.
+
+### Checked in the game
+
+- Together with MT2 Waves in a large world with several towns and a long coast.
+
 ## 0.1.2
 
 ### Fixed
