@@ -52,7 +52,7 @@ Change them in the in-game Mods window. They apply at once.
 
 ## Known issue
 
-After some starts of the game, a bright rim shows on the ground around buildings and plants. Restarting the game usually removes it.
+After some starts, a bright rim shows around buildings and plants. Restarting the game usually removes it.
 
 ## Not tested in the game yet
 

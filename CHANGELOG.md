@@ -4,7 +4,7 @@
 
 ### Known issue
 
-- After some starts of the game, a bright rim shows on the ground around buildings, plants and characters. Restarting the game usually removes it. This version was meant to fix it, but the rim still showed in a later test.
+- After some starts, a bright rim shows around buildings and plants. Restarting the game usually removes it. Version 0.1.0 has the same issue.
 
 ### Changed
 
