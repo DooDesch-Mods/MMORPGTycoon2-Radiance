@@ -25,9 +25,9 @@ def before_after():
 
 
 def cover():
-    size, split = (1280, 720), 860
-    part = (300, 262, 1320, 836)
-    without, lit = (picture('hill', side).crop(part).resize(size, Image.LANCZOS) for side in ('off', 'on'))
+    size, split = (1280, 720), 850
+    part = (16, 215, 1318, 947)
+    without, lit = (picture('mushroom', side).crop(part).resize(size, Image.LANCZOS) for side in ('off', 'on'))
     image = lit.copy()
     image.paste(without.crop((0, 0, split, 720)), (0, 0))
     shade = Image.linear_gradient('L').rotate(-90)      # bright on the left
@@ -48,6 +48,14 @@ def cover():
     image.save(ROOT / 'listing/cover.png', optimize=True)
 
 
+def comparisons():
+    """One picture per side for the before and after slider of a store page."""
+    for view in ('mushroom', 'hill'):
+        for side in ('off', 'on'):
+            picture(view, side).crop(FREE).save(ROOT / f'listing/{view}_{side}.png', optimize=True)
+
+
 before_after()
 cover()
-print('info: docs/before-after.png and listing/cover.png written')
+comparisons()
+print('info: docs/before-after.png and the pictures in listing written')

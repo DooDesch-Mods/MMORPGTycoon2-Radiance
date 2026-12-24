@@ -8,6 +8,8 @@ New lighting for MMORPG Tycoon 2: sunlight bounces, shadows are soft and water r
 
 Left: the game. Right: with Radiance.
 
+[Download on Nexus Mods](https://www.nexusmods.com/mmorpgtycoon2/mods/36) - [GitHub releases](https://github.com/DooDesch-Mods/MMORPGTycoon2-Radiance/releases)
+
 ## What it does
 
 - Sunlight bounces off the ground, buildings and other surfaces and tints what is next to them. This includes light from places outside the picture.
@@ -48,9 +50,17 @@ Change them in the in-game Mods window. They apply at once.
 - Small objects outside the picture count only as coarse blocks in the bounced light.
 - Sharp reflections show only what is in the picture. The rest is reflected as soft color.
 
+## Not tested in the game yet
+
+- Co-op.
+- Dungeons, the title screen and the Antialias option of the game.
+- Night and a moving sun.
+- Radiance together with MT2 Performance or MT2 Environment.
+- The latest shape of the cloud shadows, and the dark undersides of objects reflected in the water.
+
 ## Co-op
 
-The mod changes only your own picture. Other players do not need it. It has not been tested in co-op yet.
+The mod changes only your own picture. Other players do not need it.
 
 ## Saves
 
