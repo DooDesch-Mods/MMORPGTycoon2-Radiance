@@ -47,6 +47,15 @@ vec3 radiance_ambient(vec3 color, vec3 directionalColor, vec3 ambientColor, vec3
     return text;
 }
 
+// Puts a changed lighting file in place of its include line. The game keeps the include files it read before mods load.
+inline bool place(std::string& text, const std::string& name, const std::string& content) {
+    const std::string line = "\n#include \"" + name + "\"";
+    const auto at = text.find(line);
+    if (at == std::string::npos) return false;
+    text.replace(at, line.size(), "\n" + content + "\n");
+    return true;
+}
+
 // Marks water in the normals, so that the light passes find it.
 inline std::string water(std::string text) {
     insert(text, "\tvec3 mungedN = 0.5 * ((10.0/10.0 * N) + vec3(1.0));\n", "", "#ifdef LIT\n\tif (radiance.reflections.x > 0.0) mungedN = 0.5 * (1.4 * N + vec3(1.0));\n#endif\n");

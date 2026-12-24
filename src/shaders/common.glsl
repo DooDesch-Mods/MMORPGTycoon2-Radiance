@@ -21,7 +21,7 @@ layout(std140) uniform RadianceFrame {
 	vec4 volume;         // corner and cell size of the coarse scene, w: 0 without it
 	vec4 volumeBefore;   // the same for the last picture
 	vec4 terrain;        // x: world position to the maps of the terrain, y: offset before, w: 1 when they exist
-	vec4 reflections;    // x: water, y: light from the coarse scene
+	vec4 reflections;    // x: water, y: light from the coarse scene, z: rays through it
 	vec4 world;          // lighting files of the game, x: soft shadows, y: light from sky and ground, z: sun haze, w: lamps
 };
 

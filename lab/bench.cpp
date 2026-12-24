@@ -45,17 +45,24 @@ void context() {
     if (!core || !wglMakeCurrent(dc, core)) throw std::runtime_error("No OpenGL 3.3 core context");
     wglDeleteContext(old); gl::load();
 }
+std::string compile(const std::string& text) {
+    const GLuint id = gl::CreateShader(GL_FRAGMENT_SHADER); const char* p = text.c_str(); GLint good = 0; char log[4096]{};
+    gl::ShaderSource(id, 1, &p, nullptr); gl::CompileShader(id); gl::GetShaderiv(id, GL_COMPILE_STATUS, &good); gl::GetShaderInfoLog(id, sizeof log, nullptr, log);
+    return good ? "" : std::string(" ") + log;
+}
 int check(int argc, char** argv) {
     context(); std::cout << glGetString(GL_RENDERER) << "\n"; int bad = 0;
     for (int i = 2; i < argc; ++i) {
         std::string text = slurp(argv[i]);
-        if (text.find("#define DEPTHONLY") != std::string::npos) try { text = radiance::world::sun_view(text); } catch (const std::exception& e) { std::cout << argv[i] << " sun view: " << e.what() << "\n"; ++bad; continue; }
+        const std::string plain = text;
+        if (text.find("return;", text.find("#ifdef DEPTHONLY")) != std::string::npos && text.find("#ifdef DEPTHONLY") != std::string::npos && std::string(argv[i]).find("terrain_f") == std::string::npos) try { text = radiance::world::sun_view(text); } catch (const std::exception& e) { std::cout << argv[i] << " sun view: " << e.what() << "\n"; ++bad; continue; }
         if (std::string(argv[i]).find("water_f") != std::string::npos && text.find("shade_detailed(vec3 color") != std::string::npos && std::string(argv[i]).find("lakewater") == std::string::npos) try { text = radiance::world::water(text); } catch (const std::exception& e) { std::cout << argv[i] << " water: " << e.what() << "\n"; ++bad; continue; }
         if (text.find("vec3 ambient_brdf(") != std::string::npos) try { text = radiance::world::shade(text); } catch (const std::exception& e) { std::cout << argv[i] << " shade: " << e.what() << "\n"; ++bad; continue; }
         if (text.find("float calculate_shadow_illumination(") != std::string::npos) try { text = radiance::world::shadow(text); } catch (const std::exception& e) { std::cout << argv[i] << " shadow: " << e.what() << "\n"; ++bad; continue; }
-        const GLuint id = gl::CreateShader(GL_FRAGMENT_SHADER); const char* p = text.c_str(); GLint good = 0; char log[4096]{};
-        gl::ShaderSource(id, 1, &p, nullptr); gl::CompileShader(id); gl::GetShaderiv(id, GL_COMPILE_STATUS, &good); gl::GetShaderInfoLog(id, sizeof log, nullptr, log);
-        std::cout << argv[i] << (good ? " ok" : " FAILED") << (good ? "" : std::string("\n") + log) << "\n"; bad += !good;
+        const auto error = compile(text);
+        // The test makes more variants than the game has, some of them never worked.
+        if (!error.empty() && !compile(plain).empty()) { std::cout << argv[i] << " fails without the mod too\n"; continue; }
+        std::cout << argv[i] << (error.empty() ? " ok" : " FAILED\n" + error) << "\n"; bad += !error.empty();
     }
     return bad ? 1 : 0;
 }
@@ -72,7 +79,7 @@ int main(int argc, char** argv) {
             else { float v; while (s >> v) values[key].push_back(v); }
         }
         const int frames = argc > 3 ? atoi(argv[3]) : 40;
-        radiance::Settings settings; std::map<std::string, float*> names{{"bounce", &settings.bounce}, {"occlusion", &settings.occlusion}, {"shafts", &settings.shafts}, {"contact", &settings.contact}, {"contrast", &settings.contrast}, {"saturation", &settings.saturation}, {"bloom", &settings.bloom}, {"clouds", &settings.clouds}, {"scene", &settings.scene}, {"mirror", &settings.mirror}, {"toning", &settings.toning}};
+        radiance::Settings settings; std::map<std::string, float*> names{{"bounce", &settings.bounce}, {"occlusion", &settings.occlusion}, {"shafts", &settings.shafts}, {"contact", &settings.contact}, {"contrast", &settings.contrast}, {"saturation", &settings.saturation}, {"bloom", &settings.bloom}, {"clouds", &settings.clouds}, {"scene", &settings.scene}, {"rays", &settings.rays}, {"mirror", &settings.mirror}, {"toning", &settings.toning}};
         for (int i = 4; i < argc; ++i) { std::string a = argv[i]; auto k = a.find('='); if (!names.contains(a.substr(0, k))) throw std::runtime_error("Unknown setting " + a); *names[a.substr(0, k)] = strtof(a.c_str() + k + 1, nullptr); }
         context(); std::cout << glGetString(GL_RENDERER) << "\n";
         if (char dir[MAX_PATH]; GetEnvironmentVariableA("RADIANCE_SHADERS", dir, MAX_PATH)) {

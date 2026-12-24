@@ -11,8 +11,8 @@ lab.ask("time.set", {"paused": True, "speed": 1.0})
 for name in names:
     lab.ask("look", VIEWS[name]); time.sleep(1.2)
     for on in (False, True):
-        bad = [a for a in lab.ask("set", {"enabled": on}) if not a["ok"]]
-        if bad: raise SystemExit(json.dumps(bad))
+        answers = lab.ask("set", {"enabled": on})
+        if isinstance(answers, dict) or not all(a["ok"] for a in answers): raise SystemExit(f"error: {json.dumps(answers)}")
         time.sleep(1.0)
         lab.ask("shot", f"{tag}_{name}_{'on' if on else 'off'}")
 sheet = Image.new("RGB", (1920, 540 * len(names)))

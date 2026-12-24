@@ -407,7 +407,9 @@ void read_settings() {
     s.contrast = s.saturation = s.toning = colors;
     s.soft_shadows = get("soft_shadows").get<bool>() ? 1.f : 0.f;
     s.contact = s.soft_shadows * 0.6f;
-    s.scene = get("scene").get<bool>() ? 1.f : 0.f;
+    const auto quality = get("quality").get<std::string>();
+    s.scene = quality == "Fast" ? 0.f : 1.f;
+    s.rays = quality == "Ultra" ? 5.f : 2.f;
     s.mirror = get("reflections").get<bool>() ? 1.f : 0.f;
     s.clouds = get("clouds").get<bool>() ? 1.f : 0.f;
 #ifdef RADIANCE_LIVE
@@ -434,8 +436,25 @@ void MT2FW_CALL on_update(void*, const char*, size_t) {
     for (const auto& [level, message] : lines) log(level, message);
 }
 
-void patch(const char* path, std::string (*change)(std::string)) {
-    request("data.write", {{"path", path}, {"text", change(request("data.read", {{"path", path}}).get<std::string>())}});
+std::string game_file(const std::string& name) { return request("data.read", {{"path", "shaders/" + name}}).get<std::string>(); }
+
+// Changes the shaders of the game's materials. A shader is read and written once with all its changes.
+void change_shaders() {
+    const std::string shade = world::shade(game_file("shade_h.glsl")), shadow = world::shadow(game_file("shadow_h.glsl"));
+    struct Material { const char* name; bool lit, seen_by_sun; };
+    for (const Material& m : std::initializer_list<Material>{
+             {"checkerboard", true, true}, {"clutter", true, false}, {"colorise", false, true}, {"costume", true, true}, {"darkfresnel", false, true},
+             {"dungeon", true, true}, {"dungeonborder", true, true}, {"dungeonceiling", true, true}, {"dungeonfloor", true, true}, {"dungeonportal", false, true},
+             {"dungeonsky", false, true}, {"emissive", true, true}, {"flexwall", true, true}, {"floater", false, true}, {"fresnel", false, true},
+             {"glass", true, false}, {"lakewater", true, false}, {"portal", false, true}, {"potion3D", true, true}, {"terrain", true, false}, {"tint", true, true}, {"water", true, false}}) {
+        const std::string name = std::string(m.name) + "_f.glsl";
+        auto text = game_file(name);
+        if (m.seen_by_sun) text = world::sun_view(text);
+        if (std::string_view(m.name) == "water") text = world::water(text);
+        if (m.lit && !(world::place(text, "shade_h.glsl", shade) && world::place(text, "shadow_h.glsl", shadow)))
+            throw std::runtime_error("The game's shader has another structure: " + name);
+        request("data.write", {{"path", "shaders/" + name}, {"text", text}});
+    }
 }
 void release() {
     use_slot.restore(use_program); link_slot.restore(link_program); clear_slot.restore(clear); draw_slot.restore(draw_elements); instanced_slot.restore(draw_instanced);
@@ -456,8 +475,9 @@ extern "C" MT2FW_EXPORT int MT2FW_CALL MT2FW_PluginLoad(const MT2FW_Host* api) {
     host = api;
     try {
         define("enabled", {{"type", "boolean"}, {"default", true}, {"label", "New lighting"}});
-        define("light", {{"type", "number"}, {"default", 1.0}, {"min", 0.0}, {"max", 2.0}, {"label", "Indirect light and soft corners"}});
-        define("scene", {{"type", "boolean"}, {"default", true}, {"label", "Light from outside the picture"}});
+        define("light", {{"type", "number"}, {"default", 1.0}, {"min", 0.0}, {"max", 2.0}, {"label", "Bounced light"}});
+        define("quality", {{"type", "string"}, {"default", "High"}, {"options", {"Fast", "High", "Ultra"}}, {"label", "Quality"},
+            {"description", "Fast uses only what the camera sees. High and Ultra add light from everything around it."}});
         define("reflections", {{"type", "boolean"}, {"default", true}, {"label", "Water reflections"}});
         define("soft_shadows", {{"type", "boolean"}, {"default", true}, {"label", "Soft shadows"}});
         define("rays", {{"type", "number"}, {"default", 1.0}, {"min", 0.0}, {"max", 2.0}, {"label", "Sun rays"}});
@@ -473,11 +493,7 @@ extern "C" MT2FW_EXPORT int MT2FW_CALL MT2FW_PluginLoad(const MT2FW_Host* api) {
         }
         read_settings();
         take_settings();
-        patch("shaders/shade_h.glsl", world::shade);
-        patch("shaders/shadow_h.glsl", world::shadow);
-        patch("shaders/water_f.glsl", world::water);
-        for (const char* name : {"checkerboard", "colorise", "costume", "darkfresnel", "dungeon", "dungeonborder", "dungeonceiling", "dungeonfloor", "dungeonportal", "dungeonsky", "emissive", "flexwall", "floater", "fresnel", "portal", "potion3D", "tint"})
-            patch((std::string("shaders/") + name + "_f.glsl").c_str(), world::sun_view);
+        change_shaders();
         config_token = host->subscribe(host->context, "config_changed", on_config, nullptr);
         update_token = host->subscribe(host->context, "update", on_update, nullptr);
         if (!config_token || !update_token) throw std::runtime_error("Event subscription failed");

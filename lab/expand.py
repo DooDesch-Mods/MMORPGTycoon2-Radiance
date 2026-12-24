@@ -15,11 +15,11 @@ def expand(name):
 
 for file in sorted(sources[0].glob("*_f.glsl")):
     full = expand(file.name)
-    if "#ifdef DEPTHONLY" in full and file.stem != "terrain_f":
-        head, body = full.split("\n", 1) if full.lstrip().startswith("#version") else ("#version 330", full)
-        for label, defines in (("sun", "LIT DEPTHONLY"), ("sunrez", "LIT DEPTHONLY REZ TEXTURE")):
-            (out/f"{file.stem}_{label}.frag").write_text(head + "\n" + "".join(f"#define {d}\n" for d in defines.split()) + body, encoding="utf-8", newline="\n")
-    if "shade_detailed(vec3 color" not in full or "calculate_shadow_illumination( vec4" not in full: continue
+    if "DEPTHONLY" not in full and "calculate_shadow_illumination( vec4" not in full: continue
     head, body = full.split("\n", 1) if full.lstrip().startswith("#version") else ("#version 330", full)
-    for label, defines in (("lit", "LIT TEXTURE"), ("instanced", "LIT TEXTURE INSTANCED COLOR_ARRAY")):
-        (out/f"{file.stem}_{label}.frag").write_text(head + "\n" + "".join(f"#define {d}\n" for d in defines.split()) + body, encoding="utf-8", newline="\n")
+    own = [v for v in re.findall(r"^// variant (\w+)", text(file.name), flags=re.M) if v != "NONWORLD"]
+    for mask in range(1 << len(own)):
+        chosen = [v for i, v in enumerate(own) if mask >> i & 1]
+        for extra in ("", "TEXTURE", "LIT", "LIT TEXTURE", "LIT TEXTURE INSTANCED COLOR_ARRAY"):
+            defines = [*chosen, *extra.split()]
+            (out/f"{file.stem}_{'_'.join(d.lower() for d in defines) or 'plain'}.frag").write_text(head + "\n" + "".join(f"#define {d}\n" for d in defines) + body, encoding="utf-8", newline="\n")

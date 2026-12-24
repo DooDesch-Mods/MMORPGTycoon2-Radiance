@@ -55,6 +55,7 @@ static_assert(sizeof(Block) == 11 * 64 + 17 * 16);
 
 struct Settings {
     float bounce = 1, occlusion = 1, shafts = 1, contact = 0.6f, contrast = 1, saturation = 1, bloom = 1, toning = 1, clouds = 1;
+    float rays = 2;                             // through the coarse scene, for each light pixel
     float scene = 1, mirror = 1;                // light from the coarse 3D scene, water reflections
     float soft_shadows = 1, sky_light = 1, haze = 1, lamps = 1;
 };
@@ -159,7 +160,7 @@ public:
         GLint before = 0;
         glGetIntegerv(GL_UNIFORM_BUFFER_BINDING, &before);
         block_.world = {s.soft_shadows, s.sky_light, s.haze, s.lamps};
-        block_.reflections = {s.mirror, s.scene, 0, 0};
+        block_.reflections = {s.mirror, s.scene, s.rays, 0};
         send();
         gl::BindBuffer(GL_UNIFORM_BUFFER, GLuint(before));
     }
@@ -346,7 +347,7 @@ private:
         if (s.scene <= 0) b.volume[3] = 0;
         const auto& land = in.terrain;
         b.terrain = {land.scale, land.offset, 0, land.height && land.paint && land.normal && land.tint && land.ambient ? 1.f : 0.f};
-        b.reflections = {s.mirror, s.scene, 0, 0};
+        b.reflections = {s.mirror, s.scene, s.rays, 0};
         b.cascade_near = in.cascade_near; b.cascade_far = in.cascade_far;
         b.lens = {1 / in.projection[0], 1 / in.projection[5], in.near_plane, in.far_plane};
         b.full = {float(width_), float(height_), 1.f / width_, 1.f / height_};

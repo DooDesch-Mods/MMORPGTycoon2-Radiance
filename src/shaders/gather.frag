@@ -8,18 +8,19 @@ uniform sampler2D lightMap;
 uniform sampler2D surfaceMap;
 uniform sampler2D shadowMap;
 
-// Light from the coarse scene: two rays in a new direction for every picture.
+// Light from the coarse scene: a few rays in new directions for every picture.
 vec4 around(vec3 p, vec3 n, vec3 corner, float n1, float n2) {
 	vec3 from = (viewInverse * vec4(p, 1.0)).xyz, up = mat3(viewInverse) * n;
 	vec3 side = normalize(abs(up.y) < 0.9 ? cross(up, vec3(0.0, 1.0, 0.0)) : cross(up, vec3(1.0, 0.0, 0.0))), other = cross(up, side);
 	vec4 sum = vec4(0.0);
-	for (int i = 0; i < 2; i++) {
-		float u = fract(n1 + float(i) * 0.5), phi = 2.0 * PI * fract(n2 + float(i) * 0.61803);
+	int rays = max(int(reflections.z), 2);
+	for (int i = 0; i < rays; i++) {
+		float u = fract(n1 + float(i) / float(rays)), phi = 2.0 * PI * fract(n2 + float(i) * 0.61803);
 		vec3 dir = up * sqrt(1.0 - u * 0.9) + (side * cos(phi) + other * sin(phi)) * sqrt(u * 0.9);
 		vec4 s = cone(corner, from + up * volume.w * 1.1, dir, 0.28, volume.w * 0.9, 14);
 		sum += vec4(s.rgb, s.a * smoothstep(-0.1, 0.4, dir.y));
 	}
-	return sum * 0.5;
+	return sum / float(rays);
 }
 
 #ifndef SLICES

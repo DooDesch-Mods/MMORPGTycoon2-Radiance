@@ -20,6 +20,21 @@ def read(path):
     try: return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError): return None
 
+def message_box(pid):
+    """Text of the message box in which a failed assertion of the game waits for a click."""
+    user, found = ctypes.windll.user32, []
+    kind = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def inner(handle, _):
+        size = user.SendMessageW(wintypes.HWND(handle), 0x000E, 0, 0); text = ctypes.create_unicode_buffer(size + 1)
+        user.SendMessageW(wintypes.HWND(handle), 0x000D, size + 1, text); found.append(" ".join(text.value.split())); return True
+    def outer(handle, _):
+        owner, name = wintypes.DWORD(), ctypes.create_unicode_buffer(32)
+        user.GetWindowThreadProcessId(wintypes.HWND(handle), ctypes.byref(owner)); user.GetClassNameW(wintypes.HWND(handle), name, 32)
+        if owner.value == pid and name.value == "#32770": user.EnumChildWindows(wintypes.HWND(handle), visit, 0)
+        return True
+    visit = kind(inner); user.EnumWindows(kind(outer), 0)
+    return max(found, key=len, default="")
+
 def swap(new, final):
     # Windows refuses the exchange while the other side reads the file.
     for _ in range(200):
@@ -53,6 +68,7 @@ class Game:
         while time.time() < end:
             if value := probe(): return value
             if self.proc.poll() is not None: raise RuntimeError(f"game exited {self.proc.returncode:#x} while waiting for {what}")
+            if text := message_box(self.proc.pid): raise SystemExit(f"error: the game stopped with a message: {text}")
             time.sleep(.03)
         raise RuntimeError(f"no {what} within {seconds} s")
     def ask(self, op, args=None, timeout=60):

@@ -18,7 +18,7 @@ inline void load_shaders() {
 inline void load_settings(Settings& s) {
     std::ifstream file(folder() + "/../../lab/live.txt");
     const std::map<std::string, float*> names{{"bounce", &s.bounce}, {"occlusion", &s.occlusion}, {"shafts", &s.shafts}, {"contact", &s.contact}, {"contrast", &s.contrast}, {"saturation", &s.saturation},
-        {"bloom", &s.bloom}, {"clouds", &s.clouds}, {"scene", &s.scene}, {"mirror", &s.mirror}, {"toning", &s.toning}, {"soft_shadows", &s.soft_shadows}, {"sky_light", &s.sky_light}, {"haze", &s.haze}, {"lamps", &s.lamps}};
+        {"bloom", &s.bloom}, {"clouds", &s.clouds}, {"scene", &s.scene}, {"rays", &s.rays}, {"mirror", &s.mirror}, {"toning", &s.toning}, {"soft_shadows", &s.soft_shadows}, {"sky_light", &s.sky_light}, {"haze", &s.haze}, {"lamps", &s.lamps}};
     std::string name; float value;
     while (file >> name >> value) { if (!names.contains(name)) throw std::runtime_error("Unknown strength " + name); *names.at(name) = value; }
 }
