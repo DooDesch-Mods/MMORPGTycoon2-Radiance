@@ -1,0 +1,21 @@
+"""Takes each view without and with the mod. pairs.py TAG [NAME ...]   Needs a running lab."""
+import json
+import sys
+import time
+from PIL import Image
+import lab
+
+VIEWS = {"town": [6950, 15, 6330, 260], "npc": [7050, 15, 6450, 80], "hill": [6690, 20, 6045, 140], "wide": [6900, 15, 6300, 900], "shore": [5500, 10, 4500, 500]}
+tag, names = sys.argv[1], sys.argv[2:] or list(VIEWS)
+lab.ask("time.set", {"paused": True, "speed": 1.0})
+for name in names:
+    lab.ask("look", VIEWS[name]); time.sleep(1.2)
+    for on in (False, True):
+        bad = [a for a in lab.ask("set", {"enabled": on}) if not a["ok"]]
+        if bad: raise SystemExit(json.dumps(bad))
+        time.sleep(1.0)
+        lab.ask("shot", f"{tag}_{name}_{'on' if on else 'off'}")
+sheet = Image.new("RGB", (1920, 540 * len(names)))
+for i, name in enumerate(names):
+    for k, side in enumerate(("off", "on")): sheet.paste(Image.open(lab.OUT/f"{tag}_{name}_{side}.png").resize((960, 540), Image.LANCZOS), (960 * k, 540 * i))
+sheet.save(lab.OUT/f"{tag}.png"); print(lab.OUT/f"{tag}.png")

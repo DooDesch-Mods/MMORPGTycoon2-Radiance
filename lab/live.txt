@@ -1,0 +1,1 @@
+bounce 0 occlusion 0 shafts 0 contact 0 contrast 0 saturation 0 bloom 0 toning 0 soft_shadows 0 sky_light 0 haze 0 lamps 0 lamps 1
