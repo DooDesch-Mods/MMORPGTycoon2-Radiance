@@ -41,7 +41,7 @@ Open [b]Mods...[/b] and select [b]Radiance[/b]. Changes show at once.
 [/list]
 On an RTX 3070 Laptop at 1920x1080, High took between 1.2 and 1.9 milliseconds per picture.
 
-[size=5][b]Good to know[/b][/size]
+[size=5][b]Compatibility[/b][/size]
 [list]
 [*]Only your own picture changes. Other players do not need the mod. It has not been tested in co-op yet.
 [*]Nothing is written into your saves.
