@@ -50,10 +50,6 @@ Change them in the in-game Mods window. They apply at once.
 - Small objects outside the picture count only as coarse blocks in the bounced light.
 - Sharp reflections show only what is in the picture. The rest is reflected as soft color.
 
-## Known issue
-
-After some starts, a bright rim shows around buildings and plants. Restarting the game usually removes it.
-
 ## Not tested in the game yet
 
 - Co-op.
