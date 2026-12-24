@@ -6,9 +6,13 @@
 
 - After some starts, a bright rim showed around buildings. It appears when the game uses its own building shader instead of the changed one. Radiance now adds its changes in that case.
 
+### Checked in the game
+
+- Together with MT2 Environment. The game used its own building shader in that start, and no rim showed.
+
 ### Not yet checked in the game
 
-- This version together with MT2 Environment and MT2 Waves.
+- This version together with MT2 Waves.
 
 ## 0.1.1
 
