@@ -2,7 +2,7 @@
 
 lab.py serve [seconds] [package]   start, load the world, then answer commands; run it through _game-test/lab_slot.py; RADIANCE_WORLD names the world to copy
 lab.py ask OP [JSON]               send one command to the running lab and print the answer
-Own commands: shot NAME, look X Y Z DISTANCE, trace, set {KEY: VALUE}, restart PACKAGE, quit. Everything else goes to the Framework."""
+Own commands: shot NAME, look X Y Z DISTANCE, trace, set {KEY: VALUE}, restart PACKAGE, quit. PACKAGE is a name or {"package": NAME, "with": [MOD FOLDER], "prefs": {KEY: VALUE}}. Everything else goes to the Framework."""
 import ctypes, json, os, shutil, subprocess, sys, time
 from ctypes import wintypes
 from datetime import datetime
@@ -43,6 +43,7 @@ def swap(new, final):
     raise RuntimeError(f"{final.name} stays locked")
 
 def setup(package):
+    spec = package if isinstance(package, dict) else {"package": package}; package = spec["package"]
     if not (GAME/"MT2.exe").is_file(): shutil.copytree(SOURCE, GAME, dirs_exist_ok=True)
     (GAME/"steam_appid.txt").write_text("486860")
     for n in ("WSOCK32.dll", "MT2Framework.dll"): shutil.copy2(FRAMEWORK/n, GAME/n)
@@ -50,11 +51,19 @@ def setup(package):
     target = PROFILE/"mods/doodesch.radiance"
     if target.exists(): shutil.rmtree(target)
     if package != "none": shutil.copytree(BUILD/package/"doodesch.radiance", target)
+    for other in (PROFILE/"mods").iterdir():
+        if other.name != "doodesch.radiance": shutil.rmtree(other)
+    for other in map(Path, spec.get("with", [])): shutil.copytree(other, PROFILE/"mods"/other.name)
     data = PROFILE/"game-data"/USER.name; save = data/"save"/WORLD
     if not (save/"autosave.vrz").is_file():
         save.mkdir(parents=True, exist_ok=True)
         for n in ("autosave.vrz", "autosave.meta.vrz", "recent.vrt"): shutil.copy2(USER/"save"/WORLD/n, save/n)
         for n in ("metagame.vrt", "vectorstorm.prefs", "binds.txt", "desktop.vrt"): shutil.copy2(USER/n, data/n)
+    prefs = data/"vectorstorm.prefs"; wanted = {"Antialias": 0, "Bloom": 1, **spec.get("prefs", {})}
+    kept = [l for l in prefs.read_text(encoding="utf-8").splitlines() if l.split(" ")[0] not in wanted]
+    prefs.write_text("
+".join(kept + [f"{k} {v}" for k, v in wanted.items()]) + "
+", encoding="utf-8")
 
 class Game:
     def __init__(self):

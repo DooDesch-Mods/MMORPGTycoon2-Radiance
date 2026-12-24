@@ -25,5 +25,7 @@ if not ready: raise SystemExit(serve.wait() or 1)
 time.sleep(12)  # the title of the world fades out
 pairs = subprocess.run([sys.executable, here/"pairs.py", tag, *views]).returncode
 print(f"PAIRS {pairs}", flush=True)
+checks = subprocess.run([sys.executable, "-u", here/"checks.py", tag, package]).returncode
+print(f"CHECKS {checks}", flush=True)
 print(serve.stdout.read(), end="", flush=True)
-raise SystemExit(serve.wait() or pairs)
+raise SystemExit(serve.wait() or pairs or checks)
