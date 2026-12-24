@@ -62,6 +62,7 @@ inline std::string water(std::string text) {
     return text;
 }
 // The shadow pass draws objects without colors. This adds paint and glow, so the light knows what the sun sees.
+// The game sets its switch "glow" only for the picture. In the shadow pass it holds an old value, so only materials that always glow count.
 inline std::string sun_view(std::string text) {
     const auto start = text.find("#ifdef DEPTHONLY"), end = text.find("return;", start);
     if (start == std::string::npos || end == std::string::npos || end - start > 400)
@@ -70,7 +71,7 @@ inline std::string sun_view(std::string text) {
     const bool colored = body < start && text.find("vec4 color", body) < start;
     const std::string paint = colored ? "color.rgb" : "frontColor.rgb";
     const bool shines = text.find("float nowGlow = 0.2;") != std::string::npos;
-    const std::string glow = shines ? paint : text.find("uniform bool glow;") != std::string::npos ? "(glow ? " + paint + " : vec3(0.0))" : "vec3(0.0)";
+    const std::string glow = shines ? paint + " * 0.2" : "vec3(0.0)";
     text.insert(end, "fragColor[0] = vec4(" + paint + ", 1.0);\n\t\tfragColor[1] = vec4(" + glow + ", 1.0);\n\t\t");
     return text;
 }

@@ -48,5 +48,5 @@ void main() {
 	normal = length(normal) > 1e-8 ? normalize(normal) : sunWorld;
 	if (dot(normal, sunWorld) < 0.0) normal = -normal;
 	vec3 light = lit(toLinear(paint.rgb), world, dot(normal, sunWorld), bounceBefore(world, normal));
-	send(world, light + toLinear(texelFetch(sunGlow, texel, 0).rgb) * 4.0, normal);
+	send(world, light + texelFetch(sunGlow, texel, 0).rgb * 2.0, normal);
 }
