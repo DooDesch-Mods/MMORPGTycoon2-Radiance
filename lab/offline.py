@@ -7,7 +7,7 @@ from PIL import Image
 
 root, folder = Path(__file__).resolve().parents[1], Path(sys.argv[1])
 views, sets = sys.argv[2].split(","), sys.argv[3:]
-off = "bounce=0 occlusion=0 shafts=0 contact=0 contrast=0 saturation=0 bloom=0 toning=0 clouds=0"
+off = "bounce=0 occlusion=0 shafts=0 contrast=0 saturation=0 bloom=0 toning=0 clouds=0"
 sheet = Image.new("RGB", (960 * len(sets), 540 * len(views)))
 for y, view in enumerate(views):
     for x, s in enumerate(sets):

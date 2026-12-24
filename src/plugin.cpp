@@ -338,6 +338,9 @@ void light_picture() {
     gl::FramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, in.color, 0);
     gl::BindFramebuffer(GL_READ_FRAMEBUFFER, pipeline->output_framebuffer());
     gl::BlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+#ifdef RADIANCE_LIVE
+    live::record(pipeline->output_framebuffer(), width, height);
+#endif
 }
 
 // A failure turns the mod off for this session and leaves the picture of the game.

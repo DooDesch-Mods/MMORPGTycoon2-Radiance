@@ -49,6 +49,10 @@ void main() {
 		vec2 edge = min(at, 1.0 - at);
 		hit = saturate(min(edge.x, edge.y) * 12.0);
 		mirrored = textureLod(lightMap, at, 0.5).rgb;
+		// From below, water sees the other side of what the picture shows. That side is not in the picture, it lies in the shade.
+		vec3 there = texelFetch(surfaceMap, ivec2(at * small_.xy), 0).rgb * 2.0 - 1.0;
+		float behind = smoothstep(-0.1, 0.25, dot(there, dir));
+		mirrored = mix(mirrored, textureLod(lightMap, at, 3.0).rgb * 0.3, behind);
 	}
 	if (hit < 1.0) {
 		vec4 far = vec4(0.0);

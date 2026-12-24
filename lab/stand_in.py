@@ -72,7 +72,7 @@ save("landNormal", np.concatenate([slope * .5 + .5, one], -1)); save("landTint",
 keep += [f"value landScale {scale}", f"value landOffset {offset}"]
 # Water carries a longer normal since the mod marks it.
 n = normal[..., :3] * 2 - 1; length = np.linalg.norm(n, axis=-1); water = (length > .95) & (length < 1.1)
-marked = normal.copy(); marked[water, :3] = n[water] * 1.4 * .5 + .5
+marked = normal.copy(); marked[water, :3] = n[water] * 4.0 * .5 + .5
 keep = [k for k in keep if not k.startswith("file normal ")]; save("normal", marked)
 path.write_text("\n".join(keep) + "\n", encoding="utf-8")
 print(path.name, f"objects {objects.mean():.3f} of the sun's view, water {water.mean():.3f} of the picture, ground {smooth[known].min():.0f} to {smooth[known].max():.0f}")

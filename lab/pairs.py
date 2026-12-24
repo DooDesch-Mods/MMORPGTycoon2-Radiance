@@ -5,7 +5,7 @@ import time
 from PIL import Image
 import lab
 
-VIEWS = {"town": [6950, 15, 6330, 260], "npc": [7050, 15, 6450, 80], "hill": [6690, 20, 6045, 140], "close": [6890, 15, 6370, 95], "wide": [6900, 15, 6300, 900], "shore": [5500, 10, 4500, 500]}
+VIEWS = {"town": [6950, 15, 6330, 260], "npc": [7050, 15, 6450, 80], "hill": [6690, 20, 6045, 140], "close": [6890, 15, 6370, 95], "mushroom": [7600, 10, 6400, 380], "wide": [6900, 15, 6300, 900], "shore": [5500, 10, 4500, 500]}
 tag, names = sys.argv[1], sys.argv[2:] or list(VIEWS)
 lab.ask("time.set", {"paused": True, "speed": 1.0})
 for name in names:
