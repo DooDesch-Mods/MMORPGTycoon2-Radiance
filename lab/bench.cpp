@@ -79,7 +79,7 @@ int main(int argc, char** argv) {
             else { float v; while (s >> v) values[key].push_back(v); }
         }
         const int frames = argc > 3 ? atoi(argv[3]) : 40;
-        radiance::Settings settings; std::map<std::string, float*> names{{"bounce", &settings.bounce}, {"occlusion", &settings.occlusion}, {"shafts", &settings.shafts}, {"contact", &settings.contact}, {"contrast", &settings.contrast}, {"saturation", &settings.saturation}, {"bloom", &settings.bloom}, {"clouds", &settings.clouds}, {"scene", &settings.scene}, {"rays", &settings.rays}, {"mirror", &settings.mirror}, {"toning", &settings.toning}};
+        radiance::Settings settings; std::map<std::string, float*> names{{"bounce", &settings.bounce}, {"occlusion", &settings.occlusion}, {"shafts", &settings.shafts}, {"contrast", &settings.contrast}, {"saturation", &settings.saturation}, {"bloom", &settings.bloom}, {"clouds", &settings.clouds}, {"scene", &settings.scene}, {"rays", &settings.rays}, {"mirror", &settings.mirror}, {"toning", &settings.toning}};
         for (int i = 4; i < argc; ++i) { std::string a = argv[i]; auto k = a.find('='); if (!names.contains(a.substr(0, k))) throw std::runtime_error("Unknown setting " + a); *names[a.substr(0, k)] = strtof(a.c_str() + k + 1, nullptr); }
         context(); std::cout << glGetString(GL_RENDERER) << "\n";
         if (char dir[MAX_PATH]; GetEnvironmentVariableA("RADIANCE_SHADERS", dir, MAX_PATH)) {

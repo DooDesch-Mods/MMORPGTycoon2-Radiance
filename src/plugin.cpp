@@ -5,6 +5,7 @@
 #include "pipeline.h"
 #include "world_shaders.h"
 #include <nlohmann/json.hpp>
+#include <algorithm>
 #include <atomic>
 #include <memory>
 #include <mutex>
@@ -76,6 +77,7 @@ bool waiting = false;                    // picture is filled and the light is n
 std::unique_ptr<Pipeline> pipeline;
 GLuint ground_framebuffer = 0;           // where the game drew the terrain of this picture
 Terrain ground;                          // of this picture, height is 0 without terrain
+GLuint ground_shadow = 0, ground_sun = 0; // the maps of shadows and sun colors while the game draws the terrain
 GLuint shadow_map = 0;                   // the sun's view of the last picture
 struct SunView { GLuint framebuffer = 0, depth = 0, paint = 0, glow = 0; } sun_view;  // color textures added to the shadow pass
 GLuint wrapper = 0;                      // framebuffer around the color texture of the game
@@ -241,9 +243,9 @@ void collect_scene(bool occlusion) {
         number(p, u.range, &in.shadow_range, 1);
         if (whole(p, u.shadows)) {
             in.cascades = whole(p, u.cascades) ? 4 : 1;
-            in.shadow = bound(whole(p, u.shadow_map));
+            in.shadow = ground_shadow ? ground_shadow : bound(whole(p, u.shadow_map));
         }
-        if (u.sun_map >= 0 && u.scale >= 0) { in.sun_map = bound(whole(p, u.sun_map)); number(p, u.scale, &in.world_scale); }
+        if (u.sun_map >= 0 && u.scale >= 0) { in.sun_map = ground_sun ? ground_sun : bound(whole(p, u.sun_map)); number(p, u.scale, &in.world_scale); }
         float color[4]{7, 7, 7}, direction[4]{};
         if (u.sun_color >= 0) gl::GetUniformfv(p, u.sun_color, color);
         gl::GetUniformfv(p, u.sun_direction, direction);
@@ -252,6 +254,8 @@ void collect_scene(bool occlusion) {
 
     in.terrain = std::exchange(ground, {});
     shadow_map = in.shadow;
+    if (static bool told = false; !std::exchange(told, true))
+        say("info", "Shadows " + std::string(whole(world_program, world_uniforms[world_program].shadows) ? "on" : "off") + ", map " + std::to_string(in.shadow) + ", at the terrain " + std::to_string(ground_shadow));
     if (sun_view.framebuffer && sun_view.depth == in.shadow) { in.sun_paint = sun_view.paint; in.sun_glow = sun_view.glow; }
     picture = in;
     waiting = true;
@@ -263,6 +267,7 @@ void collect_ground() {
     GLint active = 0;
     glGetIntegerv(GL_ACTIVE_TEXTURE, &active);
     const auto map = [&](GLint location) { return location >= 0 ? bound(whole(current, location)) : 0; };
+    ground_shadow = whole(current, u.shadows) ? map(u.shadow_map) : 0; ground_sun = map(u.sun_map);
     ground.height = map(u.ground_height); ground.paint = map(u.ground_paint); ground.normal = map(u.ground_normal); ground.tint = map(u.ground_tint); ground.ambient = map(u.ambient_map);
     gl::ActiveTexture(GLenum(active));
     float offset[4]{};
@@ -274,19 +279,27 @@ void collect_ground() {
     ground_framebuffer = GLuint(framebuffer);
 }
 
+// Reports each reason once, so a missing sun view can be told from a call that never came.
+void no_sun_view(const std::string& cause) {
+    static std::vector<std::string> told;
+    if (sun_view.framebuffer || told.size() > 12 || std::find(told.begin(), told.end(), cause) != told.end()) return;
+    told.push_back(cause);
+    say("info", "No colors from the sun's view: " + cause);
+}
 // The game draws everything the sun sees into a depth map. Two color textures beside it keep paint and glow of the objects.
 void extend_sun_view() {
     GLint framebuffer = 0, type = GL_NONE, depth = 0;
     glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &framebuffer);
-    if (!framebuffer || !shadow_map) return;
+    if (!framebuffer) return;
+    if (!shadow_map) { no_sun_view("no picture with shadows yet"); return; }
     if (GLuint(framebuffer) != sun_view.framebuffer || sun_view.depth != shadow_map) {
         gl::GetFramebufferAttachmentParameteriv(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE, &type);
-        if (type != GL_TEXTURE) return;
+        if (type != GL_TEXTURE) { no_sun_view("framebuffer " + std::to_string(framebuffer) + " keeps depth of kind " + std::to_string(type)); return; }
         gl::GetFramebufferAttachmentParameteriv(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME, &depth);
-        if (GLuint(depth) != shadow_map) return;
+        if (GLuint(depth) != shadow_map) { no_sun_view("framebuffer " + std::to_string(framebuffer) + " draws depth " + std::to_string(depth) + ", shadows are in " + std::to_string(shadow_map)); return; }
         GLint before = 0, width = 0, height = 0, color = GL_NONE;
         gl::GetFramebufferAttachmentParameteriv(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE, &color);
-        if (color != GL_NONE && GLuint(framebuffer) != sun_view.framebuffer) return;
+        if (color != GL_NONE && GLuint(framebuffer) != sun_view.framebuffer) { no_sun_view("the shadow framebuffer already has colors of kind " + std::to_string(color)); return; }
         glGetIntegerv(GL_TEXTURE_BINDING_2D, &before);
         glBindTexture(GL_TEXTURE_2D, shadow_map);
         glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &width); glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &height);
@@ -303,10 +316,10 @@ void extend_sun_view() {
         gl::DrawBuffers(2, buffers);
         if (gl::CheckFramebufferStatus(GL_DRAW_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) throw std::runtime_error("The sun's view cannot keep colors");
         sun_view.framebuffer = GLuint(framebuffer); sun_view.depth = shadow_map;
-        GLboolean mask[4]{};
-        glGetBooleanv(GL_COLOR_WRITEMASK, mask);
-        say("info", "The sun's view keeps colors, " + std::to_string(width) + "x" + std::to_string(height) + (mask[0] ? "" : ", color writes are off"));
+        say("info", "The sun's view keeps colors, " + std::to_string(width) + "x" + std::to_string(height));
     }
+    // The game turns color writes off here. It turns them on again itself before it draws colors.
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
     const float none[4]{};
     gl::ClearBufferfv(GL_COLOR, 0, none); gl::ClearBufferfv(GL_COLOR, 1, none);
 }
@@ -406,7 +419,6 @@ void read_settings() {
     const float colors = get("colors").get<float>();
     s.contrast = s.saturation = s.toning = colors;
     s.soft_shadows = get("soft_shadows").get<bool>() ? 1.f : 0.f;
-    s.contact = s.soft_shadows * 0.6f;
     const auto quality = get("quality").get<std::string>();
     s.scene = quality == "Fast" ? 0.f : 1.f;
     s.rays = quality == "Ultra" ? 5.f : 2.f;

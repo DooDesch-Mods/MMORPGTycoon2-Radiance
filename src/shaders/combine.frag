@@ -11,22 +11,6 @@ uniform sampler2D reflectMap; // what water mirrors
 uniform sampler2D sunMap;     // sun color of every region
 uniform sampler2D brightMap;  // the light of prepare.frag with its smaller levels
 
-// A short walk towards the sun finds the small shadows that the shadow map misses.
-float contact(vec3 p, vec3 n, float noise) {
-	float facing = dot(n, sun.xyz);
-	if (strength.w <= 0.0 || facing <= 0.02) return 1.0;
-	float reach = clamp(p.z * 0.035, 0.25, 6.0), hit = 0.0;
-	p += n * p.z * 0.002;
-	for (int i = 0; i < 8; i++) {
-		vec3 q = p + sun.xyz * reach * (float(i) + noise) / 8.0;
-		vec2 at = q.xy / (q.z * lens.xy) * 0.5 + 0.5;
-		if (any(lessThan(at, vec2(0.0))) || any(greaterThan(at, vec2(1.0)))) break;
-		float gap = q.z - linearDepth(textureLod(sceneDepth, at, 0.0).r);
-		if (gap > p.z * 0.001 && gap < reach * 0.35) { hit = 1.0 - float(i) / 8.0; break; }
-	}
-	return 1.0 - hit * strength.w * saturate(facing * 4.0);
-}
-
 // Shadow of slow clouds, 0 to 1. The clouds hang high, so a tall roof meets the same cloud as the ground below its shadow.
 float clouds(vec3 world, vec3 sunWorld) {
 	vec2 at = (world.xz - sunWorld.xz / max(sunWorld.y, 0.2) * world.y) / 520.0 + shadowInfo.y * vec2(0.013, 0.007);
@@ -82,15 +66,14 @@ void main() {
 		// Light that bounces inside a corner takes the color of the surface.
 		vec3 tinted = max(vec3(open), ((open * (2.0404 * paint - 0.3324) - (4.7951 * paint - 0.6417)) * open + 2.7552 * paint + 0.6903) * open);
 		vec3 occlusion = mix(vec3(1.0), min(tinted, vec3(1.0)), clear * min(strength.y, 1.0));
-		float shade = given ? mix(1.0, contact(p, n, gradientNoise(gl_FragCoord.xy)), clear * smoothstep(0.02, 0.12, bright)) : 1.0;
 		vec3 bounced = light.rgb * paint * strength.x * clear;
-		color = color * occlusion * shade;
+		color *= occlusion;
 		if (shadowInfo.z > 0.0 && sunColor.w > 0.5) {
 			float cloud = clouds((viewInverse * vec4(p, 1.0)).xyz, mat3(viewInverse) * sun.xyz);
 			color *= mix(vec3(1.0), vec3(0.62, 0.68, 0.80), cloud * shadowInfo.z * clear * smoothstep(0.01, 0.25, bright));
 		}
 		color += bounced * (vec3(1.0) - 0.7 * saturate(color));
-		if (reflections.x > 0.0 && length(texelFetch(sceneNormal, pixel, 0).rgb * 2.0 - 1.0) > 1.2) {
+		if (reflections.x > 0.0 && length(texelFetch(sceneNormal, pixel, 0).rgb * 2.0 - 1.0) > 3.0) {
 			vec4 mirrored = vec4(0.0);
 			for (int i = 0; i < 4; i++) {
 				ivec2 o = ivec2(i & 1, i >> 1);

@@ -56,9 +56,9 @@ inline bool place(std::string& text, const std::string& name, const std::string&
     return true;
 }
 
-// Marks water in the normals, so that the light passes find it.
+// Marks water with long normals, so that the light passes find it. Those of grass reach a length of about 1.7.
 inline std::string water(std::string text) {
-    insert(text, "\tvec3 mungedN = 0.5 * ((10.0/10.0 * N) + vec3(1.0));\n", "", "#ifdef LIT\n\tif (radiance.reflections.x > 0.0) mungedN = 0.5 * (1.4 * N + vec3(1.0));\n#endif\n");
+    insert(text, "\tvec3 mungedN = 0.5 * ((10.0/10.0 * N) + vec3(1.0));\n", "", "#ifdef LIT\n\tif (radiance.reflections.x > 0.0) mungedN = 0.5 * (4.0 * N + vec3(1.0));\n#endif\n");
     return text;
 }
 // The shadow pass draws objects without colors. This adds paint and glow, so the light knows what the sun sees.

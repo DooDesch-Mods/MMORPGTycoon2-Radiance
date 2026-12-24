@@ -14,7 +14,7 @@ layout(std140) uniform RadianceFrame {
 	vec4 sunColor;       // linear, w: 1 when a shadow map exists
 	vec4 shadowInfo;     // x: number of shadow cascades, y: seconds, z: cloud shadows
 	vec4 fog;            // x: distance fog, y: ground fog, z: ground fog height, w: frame number
-	vec4 strength;       // x: bounced light, y: occlusion, z: sun shafts, w: contact shadows
+	vec4 strength;       // x: bounced light, y: occlusion, z: sun shafts
 	vec4 grade;          // x: contrast, y: saturation, z: bloom, w: split toning
 	vec4 previousInfo;   // x: 1 when the history is usable, y: world position to sunMap, 0 without that map
 	mat4 shadowInverse[4];

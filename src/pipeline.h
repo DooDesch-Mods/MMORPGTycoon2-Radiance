@@ -54,7 +54,7 @@ struct Block {
 static_assert(sizeof(Block) == 11 * 64 + 17 * 16);
 
 struct Settings {
-    float bounce = 1, occlusion = 1, shafts = 1, contact = 0.6f, contrast = 1, saturation = 1, bloom = 1, toning = 1, clouds = 1;
+    float bounce = 1, occlusion = 1, shafts = 1, contrast = 1, saturation = 1, bloom = 1, toning = 1, clouds = 1;
     float rays = 2;                             // through the coarse scene, for each light pixel
     float scene = 1, mirror = 1;                // light from the coarse 3D scene, water reflections
     float soft_shadows = 1, sky_light = 1, haze = 1, lamps = 1;
@@ -359,7 +359,7 @@ private:
         b.sun_color = {in.sun_color[0], in.sun_color[1], in.sun_color[2], in.shadow && in.cascades ? 1.f : 0.f};
         b.shadow_info = {float(in.cascades), seconds(), s.clouds, 0};
         b.fog = {in.fog, in.ground_fog, in.ground_fog_height, float(frame_)};
-        b.strength = {s.bounce, s.occlusion, s.shafts, s.contact};
+        b.strength = {s.bounce, s.occlusion, s.shafts, 0};
         b.grade = {s.contrast, s.saturation, s.bloom, s.toning};
         b.previous_info = {history_ready_ ? 1.f : 0.f, in.sun_map ? in.world_scale : 0.f, 0, 0};
         b.world = {s.soft_shadows, s.sky_light, s.haze, s.lamps};
