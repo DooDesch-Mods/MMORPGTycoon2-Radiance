@@ -49,11 +49,7 @@ Change them in the in-game Mods window. They apply at once.
 
 - Small objects outside the picture count only as coarse blocks in the bounced light.
 - Sharp reflections show only what is in the picture. The rest is reflected as soft color.
-
-## Not tested in the game yet
-
-- Co-op.
-- Dungeons and the title screen.
+- Radiance is made for the open world. If a Dungeon looks off, tell me.
 
 ## Co-op
 
