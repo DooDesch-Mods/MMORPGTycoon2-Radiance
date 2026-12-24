@@ -4,6 +4,10 @@ New lighting for MMORPG Tycoon 2: sunlight bounces, shadows are soft and water r
 
 > 🛟 **Need help or found a bug?** Get support at [support.doodesch.de/radiance](https://support.doodesch.de/radiance).
 
+![The same places without and with Radiance](docs/before-after.png)
+
+Left: the game. Right: with Radiance.
+
 ## What it does
 
 - Sunlight bounces off the ground, buildings and other surfaces and tints what is next to them. This includes light from places outside the picture.

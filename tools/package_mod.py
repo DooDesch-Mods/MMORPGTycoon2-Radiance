@@ -31,7 +31,11 @@ def main():
     output.parent.mkdir(exist_ok=True)
     with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as archive:
         for name, source in sources.items():
-            archive.write(source, PREFIX + name)
+            data = source.read_bytes()
+            if name == 'README.md':
+                # The picture and its caption stay in the repository.
+                data = re.sub(rb'!\[[^\]]*\]\([^)]*\)\r?\n\r?\n[^\r\n]*\r?\n\r?\n', b'', data)
+            archive.writestr(PREFIX + name, data)
     digest = hashlib.sha256(output.read_bytes()).hexdigest()
     (output.parent / 'SHA256SUMS.txt').write_text(f'{digest}  {output.name}\n', encoding='utf-8', newline='\n')
     (output.parent / 'notes.md').write_text(notes.group(1).strip() + '\n', encoding='utf-8', newline='\n')
