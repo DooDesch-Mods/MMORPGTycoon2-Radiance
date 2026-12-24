@@ -5,18 +5,11 @@ uniform sampler2D lightMap;
 uniform sampler2D surfaceMap;
 uniform sampler2D sceneNormal;
 
-float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float valueNoise(vec2 p) {
-	vec2 i = floor(p), f = fract(p);
-	f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
 vec3 skyLight(vec3 dir, vec3 from) {
 	float up = saturate(dir.y);
 	vec3 sky = mix(vec3(1.05, 1.15, 1.25), vec3(0.20, 0.48, 1.05), pow(up, 0.55));
 	vec2 at = (from.xz + dir.xz / max(up, 0.12) * 900.0) / 900.0 + shadowInfo.y * vec2(0.011, 0.006);
-	at += vec2(valueNoise(at * 1.3 + 3.1), valueNoise(at * 1.3 + 17.7)) * 0.7;
-	float cloud = valueNoise(at) * 0.65 + valueNoise(at * 2.3 + 4.1) * 0.25 + valueNoise(at * 4.9 + 8.7) * 0.1;
+	float cloud = cloudNoise(at);
 	sky = mix(sky, vec3(1.35, 1.35, 1.38), 0.7 * smoothstep(0.42, 0.85, cloud) * smoothstep(0.05, 0.3, up));
 	return sky + vec3(9.0, 7.5, 5.0) * pow(saturate(dot(dir, mat3(viewInverse) * sun.xyz)), 350.0);
 }

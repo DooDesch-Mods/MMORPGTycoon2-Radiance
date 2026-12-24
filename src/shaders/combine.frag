@@ -27,18 +27,10 @@ float contact(vec3 p, vec3 n, float noise) {
 	return 1.0 - hit * strength.w * saturate(facing * 4.0);
 }
 
-float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float valueNoise(vec2 p) {
-	vec2 i = floor(p), f = fract(p);
-	f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
 // Shadow of slow clouds, 0 to 1. The clouds hang high, so a tall roof meets the same cloud as the ground below its shadow.
 float clouds(vec3 world, vec3 sunWorld) {
-	vec2 at = (world.xz - sunWorld.xz / max(sunWorld.y, 0.2) * world.y) / 620.0 + shadowInfo.y * vec2(0.011, 0.006);
-	at += vec2(valueNoise(at * 0.7 + 3.1), valueNoise(at * 0.7 + 17.7)) * 0.8;
-	float n = valueNoise(at) * 0.56 + valueNoise(at * 2.1 + 5.3) * 0.28 + valueNoise(at * 4.3 + 9.7) * 0.16;
-	return smoothstep(0.50, 0.68, n);
+	vec2 at = (world.xz - sunWorld.xz / max(sunWorld.y, 0.2) * world.y) / 520.0 + shadowInfo.y * vec2(0.013, 0.007);
+	return smoothstep(0.54, 0.74, cloudNoise(at));
 }
 
 // Tent filter over one level, so the coarse levels show no blocks.
@@ -82,6 +74,8 @@ void main() {
 		float bright = luma(color);
 		// The color of a surface without its brightness, as a stand-in for its paint.
 		vec3 paint = mix(vec3(0.45), color / (max(color.r, max(color.g, color.b)) + 0.02), 0.75) * 0.75;
+		// Nearly black surfaces are black paint, not only shade.
+		paint *= mix(0.45, 1.0, smoothstep(0.01, 0.07, max(color.r, max(color.g, color.b))));
 		float open = pow(saturate(light.a * 1.06), 0.6 + 1.6 * strength.y);
 		// Occlusion acts on the light of the sky. Direct sun keeps most of its strength.
 		open = mix(open, 1.0, 0.25 * smoothstep(0.15, 0.7, bright));
@@ -93,7 +87,7 @@ void main() {
 		color = color * occlusion * shade;
 		if (shadowInfo.z > 0.0 && sunColor.w > 0.5) {
 			float cloud = clouds((viewInverse * vec4(p, 1.0)).xyz, mat3(viewInverse) * sun.xyz);
-			color *= mix(vec3(1.0), vec3(0.50, 0.57, 0.72), cloud * shadowInfo.z * clear * smoothstep(0.01, 0.25, bright));
+			color *= mix(vec3(1.0), vec3(0.62, 0.68, 0.80), cloud * shadowInfo.z * clear * smoothstep(0.01, 0.25, bright));
 		}
 		color += bounced * (vec3(1.0) - 0.7 * saturate(color));
 		if (reflections.x > 0.0 && length(texelFetch(sceneNormal, pixel, 0).rgb * 2.0 - 1.0) > 1.2) {
@@ -134,7 +128,8 @@ void main() {
 
 	// Grading: contrast around mid grey, warm lights and cool shadows, richer colors.
 	float l = max(luma(color), 1e-4);
-	float curve = pow(l / 0.34, 1.0 + 0.30 * grade.x) * 0.34;
+	// Shadows keep their detail, so the curve starts above them.
+	float curve = pow(l / 0.34, 1.0 + 0.30 * grade.x * smoothstep(0.0, 0.22, l)) * 0.34;
 	color *= mix(curve / l, 1.0, smoothstep(0.5, 1.0, l)) * mix(1.0, 0.93, saturate(grade.x));
 	float t = smoothstep(0.02, 0.5, l);
 	color *= mix(vec3(1.0), mix(vec3(0.88, 0.97, 1.22), vec3(1.10, 0.985, 0.84), t), grade.w);
