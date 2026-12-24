@@ -61,9 +61,7 @@ def setup(package):
         for n in ("metagame.vrt", "vectorstorm.prefs", "binds.txt", "desktop.vrt"): shutil.copy2(USER/n, data/n)
     prefs = data/"vectorstorm.prefs"; wanted = {"Antialias": 0, "Bloom": 1, **spec.get("prefs", {})}
     kept = [l for l in prefs.read_text(encoding="utf-8").splitlines() if l.split(" ")[0] not in wanted]
-    prefs.write_text("
-".join(kept + [f"{k} {v}" for k, v in wanted.items()]) + "
-", encoding="utf-8")
+    prefs.write_text("\n".join(kept + [f"{k} {v}" for k, v in wanted.items()]) + "\n", encoding="utf-8")
 
 class Game:
     def __init__(self):
