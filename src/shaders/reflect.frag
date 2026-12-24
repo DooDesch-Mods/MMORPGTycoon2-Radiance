@@ -22,9 +22,12 @@ void main() {
 	vec3 stored = texelFetch(sceneNormal, min(pixel * 2, ivec2(full.xy) - 1), 0).rgb * 2.0 - 1.0;
 	if (length(stored) < 3.0 || reflections.x <= 0.0) return;
 	float z = texelFetch(lightMap, pixel, 0).a;
-	vec3 p = viewPosition(uv, z), dir = reflect(normalize(p), normalize(stored));
-	vec3 world = (viewInverse * vec4(p, 1.0)).xyz, worldDir = mat3(viewInverse) * dir;
+	vec3 p = viewPosition(uv, z), world = (viewInverse * vec4(p, 1.0)).xyz;
+	vec3 worldDir = mat3(viewInverse) * reflect(normalize(p), normalize(stored));
+	// Steep waves would send the ray into the water.
 	worldDir.y = max(worldDir.y, 0.02);
+	worldDir = normalize(worldDir);
+	vec3 dir = mat3(view) * worldDir, up = view[1].xyz;
 
 	float t = z * 0.006, before = 0.0, hit = 0.0, below = 0.0;
 	vec2 at = uv;
@@ -33,9 +36,12 @@ void main() {
 		if (q.z <= lens.z) break;
 		at = q.xy / (q.z * lens.xy) * 0.5 + 0.5;
 		if (any(lessThan(at, vec2(0.0))) || any(greaterThan(at, vec2(1.0)))) break;
-		float gap = q.z - texelFetch(lightMap, ivec2(at * small_.xy), 0).a;
-		if (gap > z * 0.0008 && gap < (t - before) * 1.6 + z * 0.006) { hit = 1.0; break; }
-		if (gap > 0.0) below = 1.0;
+		float depth = texelFetch(lightMap, ivec2(at * small_.xy), 0).a, gap = q.z - depth;
+		// What water mirrors stands above it. Far away one pixel spans many meters of water, which the ray would hit otherwise.
+		if (gap > 0.0 && dot(viewPosition(at, depth) - p, up) > depth * 0.003) {
+			if (gap > z * 0.0008 && gap < (t - before) * 1.6 + z * 0.006) { hit = 1.0; break; }
+			below = 1.0;
+		}
 		before = t;
 		t *= 1.17;
 	}
