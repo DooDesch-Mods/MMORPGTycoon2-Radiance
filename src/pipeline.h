@@ -49,15 +49,16 @@ struct Block {
     std::array<Matrix, 4> shadow;
     Vec4 cascade_near, cascade_far, lens, full, small, sun, sun_color, shadow_info, fog, strength, grade, previous_info;
     std::array<Matrix, 4> shadow_inverse;
-    Vec4 volume, volume_before, terrain, reflections, world;
+    Vec4 volume, volume_before, terrain, reflections, world, sky_top, sky_horizon;
 };
-static_assert(sizeof(Block) == 11 * 64 + 17 * 16);
+static_assert(sizeof(Block) == 11 * 64 + 19 * 16);
 
 struct Settings {
     float bounce = 1, occlusion = 1, shafts = 1, contrast = 1, saturation = 1, bloom = 1, toning = 1, clouds = 1;
     float rays = 2;                             // through the coarse scene, for each light pixel
     float scene = 1, mirror = 1;                // light from the coarse 3D scene, water reflections
     float soft_shadows = 1, sky_light = 1, haze = 1, lamps = 1;
+    Vec4 sky_top{0.20f, 0.48f, 1.05f, 0.5f}, sky_horizon{1.05f, 1.15f, 1.25f, 1};  // the mirrored sky, w: cloud cover and daylight
 };
 
 // Maps of the whole world that the game uses to draw the ground.
@@ -363,6 +364,7 @@ private:
         b.grade = {s.contrast, s.saturation, s.bloom, s.toning};
         b.previous_info = {history_ready_ ? 1.f : 0.f, in.sun_map ? in.world_scale : 0.f, 0, 0};
         b.world = {s.soft_shadows, s.sky_light, s.haze, s.lamps};
+        b.sky_top = s.sky_top; b.sky_horizon = s.sky_horizon;
         send();
         previous_ = multiply(in.projection, in.view);
     }

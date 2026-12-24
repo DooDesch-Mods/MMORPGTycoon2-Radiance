@@ -7,11 +7,12 @@ uniform sampler2D sceneNormal;
 
 vec3 skyLight(vec3 dir, vec3 from) {
 	float up = saturate(dir.y);
-	vec3 sky = mix(vec3(1.05, 1.15, 1.25), vec3(0.20, 0.48, 1.05), pow(up, 0.55));
+	vec3 sky = mix(skyHorizon.rgb, skyTop.rgb, pow(up, 0.55));
 	vec2 at = (from.xz + dir.xz / max(up, 0.12) * 900.0) / 900.0 + shadowInfo.y * vec2(0.011, 0.006);
 	float cloud = cloudNoise(at);
-	sky = mix(sky, vec3(1.35, 1.35, 1.38), 0.7 * smoothstep(0.42, 0.85, cloud) * smoothstep(0.05, 0.3, up));
-	return sky + vec3(9.0, 7.5, 5.0) * pow(saturate(dot(dir, mat3(viewInverse) * sun.xyz)), 350.0);
+	float clear = 0.75 - 0.66 * skyTop.w;
+	sky = mix(sky, vec3(dot(skyHorizon.rgb, vec3(0.39))), 0.7 * smoothstep(clear, clear + 0.43, cloud) * smoothstep(0.05, 0.3, up));
+	return sky + vec3(9.0, 7.5, 5.0) * skyHorizon.w * pow(saturate(dot(dir, mat3(viewInverse) * sun.xyz)), 350.0);
 }
 
 void main() {

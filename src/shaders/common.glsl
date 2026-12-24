@@ -23,6 +23,8 @@ layout(std140) uniform RadianceFrame {
 	vec4 terrain;        // x: world position to the maps of the terrain, y: offset before, w: 1 when they exist
 	vec4 reflections;    // x: water, y: light from the coarse scene, z: rays through it
 	vec4 world;          // lighting files of the game, x: soft shadows, y: light from sky and ground, z: sun haze, w: lamps
+	vec4 skyTop;         // the mirrored sky, linear, w: cloud cover
+	vec4 skyHorizon;     // w: daylight
 };
 
 const float PI = 3.14159265;

@@ -4,6 +4,7 @@
 #include "mt2fw/plugin.h"
 #include "pipeline.h"
 #include "world_shaders.h"
+#include "mt2environment.h"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <atomic>
@@ -324,6 +325,27 @@ void extend_sun_view() {
     gl::ClearBufferfv(GL_COLOR, 0, none); gl::ClearBufferfv(GL_COLOR, 1, none);
 }
 
+// The Environment mod draws day, night and weather. It says which sky water mirrors, and its cloud shadows replace those of this mod.
+Settings with_environment(Settings s) {
+    static MT2Environment_GetFn get = nullptr;
+    static unsigned calls = 0;
+    if (!get && calls++ % 300 == 0)
+        if (const auto module = GetModuleHandleW(L"MT2Environment.dll")) {
+            get = reinterpret_cast<MT2Environment_GetFn>(reinterpret_cast<void*>(GetProcAddress(module, "MT2Environment_Get")));
+            if (static bool told = false; !std::exchange(told, true)) say(get ? "info" : "warn", get ? "Sky and clouds come from the Environment mod" : "The Environment mod has no MT2Environment_Get, so the own sky stays");
+        }
+    MT2EnvironmentState state{};
+    state.size = sizeof state;
+    if (!get || !get(&state)) return s;
+    if (state.flags & MT2ENVIRONMENT_CLOUD_SHADOWS) s.clouds = 0;
+    if (state.flags & MT2ENVIRONMENT_WEATHER) s.sky_top[3] = state.cloud_cover;
+    if (state.flags & MT2ENVIRONMENT_DAY_NIGHT) {
+        for (int i = 0; i < 3; ++i) { s.sky_top[i] = state.sky_top[i]; s.sky_horizon[i] = state.sky_horizon[i]; }
+        s.sky_horizon[3] = state.daylight;
+    }
+    return s;
+}
+
 void light_picture() {
     const Saved saved;
 #ifdef RADIANCE_LIVE
@@ -331,7 +353,7 @@ void light_picture() {
 #endif
     const auto& in = picture;
     const int width = in.width, height = in.height;
-    pipeline->render(in, settings);
+    pipeline->render(in, with_environment(settings));
     if (++pictures == 600) report(width, height);
     if (!wrapper) gl::GenFramebuffers(1, &wrapper);
     gl::BindFramebuffer(GL_DRAW_FRAMEBUFFER, wrapper);

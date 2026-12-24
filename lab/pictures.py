@@ -9,7 +9,12 @@ tag, package, *views = sys.argv[1:]
 if views and "mushroom" not in views: views.append("mushroom")
 here = Path(__file__).resolve().parent
 # The live build reads the shader files, so the look can change without a build.
-if package == "package" and (lab.BUILD/"live").is_dir(): package = "live"
+# Files newer than that build may need another plugin, then the package with its own copy runs.
+if package == "package":
+    built = lab.BUILD/"live/doodesch.radiance/MT2Radiance.dll"
+    newest = max(f.stat().st_mtime for f in (here.parent/"src").rglob("*") if f.is_file())
+    if built.is_file() and built.stat().st_mtime > newest: package = "live"
+    else: print("warn: the live build is older than the source, taking the package", flush=True)
 lab.OUT.mkdir(parents=True, exist_ok=True)
 serve = subprocess.Popen([sys.executable, "-u", here/"lab.py", "serve", "300", package], stdout=subprocess.PIPE, text=True, encoding="utf-8", errors="replace")
 ready = False
