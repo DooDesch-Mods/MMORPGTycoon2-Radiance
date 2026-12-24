@@ -13,11 +13,11 @@ New lighting for MMORPG Tycoon 2: sunlight bounces, shadows are soft and water r
 - Corners and gaps get soft shade.
 - Cloud shadows move across the land, and sun rays show in the haze.
 
-Everything is computed while you play, so new buildings and a changed time of day show at once.
+Everything is computed while you play, so new buildings are lit at once.
 
 ## Install
 
-Requires Windows x64, MMORPG Tycoon 2 build 26719430 on Steam and [MT2 Mod Framework](https://www.nexusmods.com/mmorpgtycoon2/mods/25).
+Requires Windows x64, MMORPG Tycoon 2 build 26719430 on Steam and [MT2 Mod Framework](https://www.nexusmods.com/mmorpgtycoon2/mods/25) 0.8.0 or newer.
 
 1. Install MT2 Mod Framework.
 2. Install the Radiance ZIP with the [Vortex extension](https://www.nexusmods.com/site/mods/2465), or put the folder `doodesch.radiance` into `mods` in your Framework profile.
@@ -46,7 +46,7 @@ Change them in the in-game Mods window. They apply at once.
 
 ## Co-op
 
-The mod changes only your own picture. Other players do not need it.
+The mod changes only your own picture. Other players do not need it. It has not been tested in co-op yet.
 
 ## Saves
 

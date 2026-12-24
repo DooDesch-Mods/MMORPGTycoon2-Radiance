@@ -1,0 +1,1 @@
+New lighting for your world: sunlight bounces, shadows are soft and water reflects the shore. Needs MT2 Mod Framework 0.8.0.
