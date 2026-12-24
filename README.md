@@ -50,9 +50,12 @@ Change them in the in-game Mods window. They apply at once.
 - Small objects outside the picture count only as coarse blocks in the bounced light.
 - Sharp reflections show only what is in the picture. The rest is reflected as soft color.
 
+## Known issue
+
+After some starts of the game, a bright rim shows on the ground around buildings and plants. Restarting the game usually removes it.
+
 ## Not tested in the game yet
 
-- The fix of 0.1.1 for the bright rim around buildings and plants.
 - Co-op.
 - Dungeons and the title screen.
 

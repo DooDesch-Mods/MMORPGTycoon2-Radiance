@@ -2,9 +2,13 @@
 
 ## 0.1.1
 
-### Fixed
+### Known issue
 
-- A bright rim could show on the ground around buildings, plants and characters, by day and at night. This fix was checked on recorded pictures only, a look in the game is still to come.
+- After some starts of the game, a bright rim shows on the ground around buildings, plants and characters. Restarting the game usually removes it. This version was meant to fix it, but the rim still showed in a later test.
+
+### Changed
+
+- Of the things outside the picture, only materials that always glow light their surroundings.
 
 ### Checked in the game
 

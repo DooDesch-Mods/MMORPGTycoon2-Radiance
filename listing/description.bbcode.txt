@@ -49,10 +49,12 @@ On an RTX 3070 Laptop at 1920x1080, High took between 1.2 and 2.5 milliseconds p
 [*]Water shows sharp reflections only of what is on your screen. The rest is reflected as soft color.
 [/list]
 
+[size=5][b]Known issue[/b][/size]
+After some starts of the game, a bright rim shows on the ground around buildings and plants. Restarting the game usually removes it.
+
 [size=5][b]Not tested in the game yet[/b][/size]
 If one of these looks wrong for you, please tell me.
 [list]
-[*]The fix of 0.1.1 for the bright rim around buildings and plants
 [*]Co-op
 [*]Dungeons and the title screen
 [/list]
