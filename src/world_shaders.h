@@ -62,7 +62,7 @@ inline std::string water(std::string text) {
     return text;
 }
 // The shadow pass draws objects without colors. This adds paint and glow, so the light knows what the sun sees.
-// The game sets its switch "glow" only for the picture. In the shadow pass it holds an old value, so only materials that always glow count.
+// Only materials that always glow count. The switch "glow" of the others belongs to the picture and can hold any value here.
 inline std::string sun_view(std::string text) {
     const auto start = text.find("#ifdef DEPTHONLY"), end = text.find("return;", start);
     if (start == std::string::npos || end == std::string::npos || end - start > 400)
@@ -112,5 +112,21 @@ float radiance_shadow(vec3 at, vec4 tile, float unit, float slope)
 			}
 )glsl", "");
     return text;
+}
+
+// Makes the changes that a whole shader text of the game lacks and names them. The answer is empty when nothing is missing.
+inline std::string complete(std::string& text) {
+    constexpr auto none = std::string::npos;
+    std::string added;
+    const auto start = text.find("#ifdef DEPTHONLY"), end = start == none ? none : text.find("return;", start);
+    // A shadow variant that writes its second output itself needs no change.
+    if (end != none && text.substr(start, end - start).find("fragColor[1]") == none) { text = sun_view(text); added += " sun view"; }
+    if (text.find("mungedN = 0.5 * ((10.0/10.0 * N)") != none && text.find("mungedN = 0.5 * (4.0 * N") == none) { text = water(text); added += " water"; }
+    // The big letters of the title use the lighting without shadows and stay as they are.
+    if (text.find("float calculate_shadow_illumination(") != none) {
+        if (text.find("vec3 ambient_brdf(") != none && text.find("radiance_ambient(") == none) { text = shade(text); added += " light"; }
+        if (text.find("radiance_shadow(") == none) { text = shadow(text); added += " shadows"; }
+    }
+    return added;
 }
 }

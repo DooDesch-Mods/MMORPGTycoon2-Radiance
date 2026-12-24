@@ -55,10 +55,10 @@ int check(int argc, char** argv) {
     for (int i = 2; i < argc; ++i) {
         std::string text = slurp(argv[i]);
         const std::string plain = text;
-        if (text.find("return;", text.find("#ifdef DEPTHONLY")) != std::string::npos && text.find("#ifdef DEPTHONLY") != std::string::npos && std::string(argv[i]).find("terrain_f") == std::string::npos) try { text = radiance::world::sun_view(text); } catch (const std::exception& e) { std::cout << argv[i] << " sun view: " << e.what() << "\n"; ++bad; continue; }
-        if (std::string(argv[i]).find("water_f") != std::string::npos && text.find("shade_detailed(vec3 color") != std::string::npos && std::string(argv[i]).find("lakewater") == std::string::npos) try { text = radiance::world::water(text); } catch (const std::exception& e) { std::cout << argv[i] << " water: " << e.what() << "\n"; ++bad; continue; }
-        if (text.find("vec3 ambient_brdf(") != std::string::npos) try { text = radiance::world::shade(text); } catch (const std::exception& e) { std::cout << argv[i] << " shade: " << e.what() << "\n"; ++bad; continue; }
-        if (text.find("float calculate_shadow_illumination(") != std::string::npos) try { text = radiance::world::shadow(text); } catch (const std::exception& e) { std::cout << argv[i] << " shadow: " << e.what() << "\n"; ++bad; continue; }
+        try {
+            radiance::world::complete(text);
+            if (auto again = text; !radiance::world::complete(again).empty()) throw std::runtime_error("changed twice");
+        } catch (const std::exception& e) { std::cout << argv[i] << " FAILED " << e.what() << "\n"; ++bad; continue; }
         const auto error = compile(text);
         // The test makes more variants than the game has, some of them never worked.
         if (!error.empty() && !compile(plain).empty()) { std::cout << argv[i] << " fails without the mod too\n"; continue; }

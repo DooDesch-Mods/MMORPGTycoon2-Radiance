@@ -68,6 +68,8 @@ std::vector<Kind> kinds;                 // by program id
 std::vector<WorldUniforms> world_uniforms;  // by program id
 OcclusionUniforms occlusion_uniforms;
 GLuint current = 0, world_program = 0;   // world_program: the last lit program of this picture
+std::vector<bool> complete;              // by program id: linked with all changes of this mod
+bool muted = false;                      // the program in use may not write colors into the sun's view
 bool failed = false;
 int pictures = 0;                        // since the last change of a setting
 Settings settings;
@@ -321,6 +323,7 @@ void extend_sun_view() {
     }
     // The game turns color writes off here. It turns them on again itself before it draws colors.
     glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    muted = false;
     const float none[4]{};
     gl::ClearBufferfv(GL_COLOR, 0, none); gl::ClearBufferfv(GL_COLOR, 1, none);
 }
@@ -353,6 +356,9 @@ void light_picture() {
 #endif
     const auto& in = picture;
     const int width = in.width, height = in.height;
+#ifdef RADIANCE_LIVE
+    live::write_state(in);
+#endif
     pipeline->render(in, with_environment(settings));
     if (++pictures == 600) report(width, height);
     if (!wrapper) gl::GenFramebuffers(1, &wrapper);
@@ -362,7 +368,6 @@ void light_picture() {
     gl::BlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
 #ifdef RADIANCE_LIVE
     live::record(pipeline->output_framebuffer(), width, height);
-    live::write_sun_view(in.sun_paint, in.sun_glow);
 #endif
 }
 
@@ -374,6 +379,21 @@ void fail(const std::string& cause) {
     say("error", "Lighting is off: " + cause);
 }
 
+// A program without the changes of this mod would write white, glowing objects into the sun's view. It draws only its shadow there.
+void keep_unknown_out(GLuint program) {
+    const bool known = program < complete.size() && complete[program];
+    if (known && !muted) return;
+    GLint framebuffer = 0;
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &framebuffer);
+    if (GLuint(framebuffer) != sun_view.framebuffer) { muted = false; return; }
+    const GLboolean color = known ? GL_TRUE : GL_FALSE;
+    glColorMask(color, color, color, color);
+    muted = !known;
+    if (static std::vector<GLuint> told; muted && told.size() < 8 && std::find(told.begin(), told.end(), program) == told.end()) {
+        told.push_back(program);
+        say("warn", "Program " + std::to_string(program) + " has no colors for the sun's view");
+    }
+}
 void APIENTRY use_program(GLuint program) {
     use_slot.original(program);
     current = program;
@@ -382,9 +402,47 @@ void APIENTRY use_program(GLuint program) {
     if (kind == Kind::Unknown && program) kind = classify(program);
     // Programs of the terrain know the light color of every region, those of single objects do not.
     if (kind == Kind::World && (!world_program || world_uniforms[program].sun_map >= 0)) world_program = program;
+    if (sun_view.framebuffer && program) keep_unknown_out(program);
+}
+// At some starts the game compiles its own file instead of the changed one. The basic shader of the engine is not among the changed files at all.
+// Both get what they lack here, right before the game links them.
+void complete_shaders(GLuint program) {
+    GLuint shaders[8]{};
+    GLsizei count = 0;
+    gl::GetAttachedShaders(program, GLsizei(std::size(shaders)), &count, shaders);
+    for (GLsizei i = 0; i < count; ++i) {
+        GLint kind = 0, length = 0, good = 0;
+        gl::GetShaderiv(shaders[i], GL_SHADER_TYPE, &kind); gl::GetShaderiv(shaders[i], GL_SHADER_SOURCE_LENGTH, &length);
+        if (kind != GL_FRAGMENT_SHADER || length < 2) continue;
+        std::string before(size_t(length), '\0');
+        gl::GetShaderSource(shaders[i], length, nullptr, before.data());
+        before.pop_back();
+        auto text = before;
+        const auto added = world::complete(text);
+        if (added.empty()) continue;
+#ifdef RADIANCE_LIVE
+        if (live::fault() == "raw") continue;
+        if (live::fault() == "mask") throw std::runtime_error("left out for a test");
+#endif
+        const auto compile = [&](const std::string& source) { const char* p = source.c_str(); gl::ShaderSource(shaders[i], 1, &p, nullptr); gl::CompileShader(shaders[i]); };
+        compile(text);
+        gl::GetShaderiv(shaders[i], GL_COMPILE_STATUS, &good);
+        if (!good) {
+            char cause[512]{};
+            gl::GetShaderInfoLog(shaders[i], sizeof cause, nullptr, cause);
+            compile(before);
+            throw std::runtime_error(cause);
+        }
+        if (added != " sun view") say("warn", "The game used its own file for the shader of program " + std::to_string(program) + ". Added:" + added);
+        else if (static bool told = false; !std::exchange(told, true)) say("info", "Shaders without light get their colors for the sun's view while the game loads");
+    }
 }
 // The driver gives numbers of deleted programs to new ones.
 void APIENTRY link_program(GLuint program) {
+    if (program >= complete.size()) complete.resize(program + 64);
+    complete[program] = false;
+    try { complete_shaders(program); complete[program] = true; }
+    catch (const std::exception& error) { say("warn", "The shader of program " + std::to_string(program) + " stays as the game has it: " + error.what()); }
     link_slot.original(program);
     if (program < kinds.size()) kinds[program] = Kind::Unknown;
 }
@@ -431,8 +489,14 @@ void APIENTRY clear(GLbitfield mask) {
         catch (const std::exception& error) { fail(error.what()); }
     }
 }
-void APIENTRY draw_elements(GLenum mode, GLsizei count, GLenum type, const void* offset) { if (!take_over()) draw_slot.original(mode, count, type, offset); }
-void APIENTRY draw_instanced(GLenum mode, GLsizei count, GLenum type, const void* offset, GLsizei instances) { if (!take_over()) instanced_slot.original(mode, count, type, offset, instances); }
+// The lab build writes down where the draws get their colors from.
+void watch() {
+#ifdef RADIANCE_LIVE
+    live::watch_draw(current);
+#endif
+}
+void APIENTRY draw_elements(GLenum mode, GLsizei count, GLenum type, const void* offset) { if (!take_over()) { watch(); draw_slot.original(mode, count, type, offset); } }
+void APIENTRY draw_instanced(GLenum mode, GLsizei count, GLenum type, const void* offset, GLsizei instances) { if (!take_over()) { watch(); instanced_slot.original(mode, count, type, offset, instances); } }
 
 void define(const char* key, Json schema) { request("config.define", {{"key", key}, {"schema", std::move(schema)}}); }
 void read_settings() {
@@ -486,6 +550,9 @@ void change_shaders() {
              {"dungeonsky", false, true}, {"emissive", true, true}, {"flexwall", true, true}, {"floater", false, true}, {"fresnel", false, true},
              {"glass", true, false}, {"lakewater", true, false}, {"portal", false, true}, {"potion3D", true, true}, {"terrain", true, false}, {"tint", true, true}, {"water", true, false}}) {
         const std::string name = std::string(m.name) + "_f.glsl";
+#ifdef RADIANCE_LIVE
+        if (!live::fault().empty() && std::string_view(m.name) == "tint") continue;
+#endif
         auto text = game_file(name);
         if (m.seen_by_sun) text = world::sun_view(text);
         if (std::string_view(m.name) == "water") text = world::water(text);
