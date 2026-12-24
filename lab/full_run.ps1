@@ -1,7 +1,7 @@
 # Builds, compiles every shader variant with the changes of the mod, then takes the pictures. full_run.ps1 TAG FRAGMENTS VIEW ...
 param([Parameter(Mandatory)][string]$Tag, [Parameter(Mandatory)][string]$Fragments, [Parameter(ValueFromRemainingArguments)][string[]]$Views)
 $mod = (Resolve-Path "$PSScriptRoot\..").Path; $lab = (Resolve-Path "$mod\..\_game-test").Path
-& "$mod\tools\build.ps1" -Lab *>&1 | Tee-Object -Variable built
+python -X utf8 "$lab\lab_slot.py" build 'Radiance (Beleuchtung)' -- pwsh -NoProfile -File "$mod\tools\build.ps1" -Lab *>&1 | Tee-Object -Variable built
 if (-not ($built -match 'info: build ok')) { 'error: no build, no run'; exit 1 }
 $files = @(Get-ChildItem $Fragments -Filter *.frag | ForEach-Object Name); $bad = 0
 Push-Location $Fragments

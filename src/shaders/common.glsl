@@ -48,18 +48,20 @@ bool readNormal(vec3 stored, out vec3 n) {
 }
 
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float valueNoise(vec2 p) {
-	vec2 i = floor(p), f = fract(p);
-	f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+// Noise from random slopes, about -0.7 to 0.7. It forms no squares.
+vec2 randomSlope(vec2 i) { float a = hash(i) * 6.2831853; return vec2(cos(a), sin(a)); }
+float slopeNoise(vec2 p) {
+	vec2 i = floor(p), f = fract(p), u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+	const vec2 o = vec2(0.0, 1.0);
+	return mix(mix(dot(randomSlope(i), f), dot(randomSlope(i + o.yx), f - o.yx), u.x), mix(dot(randomSlope(i + o), f - o), dot(randomSlope(i + o.yy), f - o.yy), u.x), u.y);
 }
 // Clouds, 0 to 1 with a mean of 0.5. Every octave is turned, so the grid of the noise does not show.
 float cloudNoise(vec2 p) {
 	const mat2 turn = mat2(0.8, 0.6, -0.6, 0.8);
-	p += vec2(valueNoise(p * 1.7 + 3.1), valueNoise(turn * p * 1.7 + 17.7)) * 0.9;
+	p += vec2(slopeNoise(p * 1.7 + 3.1), slopeNoise(turn * p * 1.7 + 17.7)) * 0.7;
 	float sum = 0.0, part = 0.5;
-	for (int i = 0; i < 4; i++) { sum += valueNoise(p) * part; p = turn * p * 2.07 + 5.3; part *= 0.5; }
-	return sum / 0.9375;
+	for (int i = 0; i < 4; i++) { sum += slopeNoise(p) * part; p = turn * p * 2.07 + 5.3; part *= 0.5; }
+	return 0.5 + sum * 1.14;
 }
 
 float gradientNoise(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }

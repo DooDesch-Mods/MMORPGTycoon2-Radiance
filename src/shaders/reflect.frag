@@ -26,7 +26,7 @@ void main() {
 	vec3 world = (viewInverse * vec4(p, 1.0)).xyz, worldDir = mat3(viewInverse) * dir;
 	worldDir.y = max(worldDir.y, 0.02);
 
-	float t = z * 0.006, before = 0.0, hit = 0.0;
+	float t = z * 0.006, before = 0.0, hit = 0.0, below = 0.0;
 	vec2 at = uv;
 	for (int i = 0; i < 26; i++) {
 		vec3 q = p + dir * t;
@@ -35,6 +35,7 @@ void main() {
 		if (any(lessThan(at, vec2(0.0))) || any(greaterThan(at, vec2(1.0)))) break;
 		float gap = q.z - texelFetch(lightMap, ivec2(at * small_.xy), 0).a;
 		if (gap > z * 0.0008 && gap < (t - before) * 1.6 + z * 0.006) { hit = 1.0; break; }
+		if (gap > 0.0) below = 1.0;
 		before = t;
 		t *= 1.17;
 	}
@@ -53,11 +54,13 @@ void main() {
 		// From below, water sees the other side of what the picture shows. That side is not in the picture, it lies in the shade.
 		vec3 there = texelFetch(surfaceMap, ivec2(at * small_.xy), 0).rgb * 2.0 - 1.0;
 		float behind = smoothstep(-0.1, 0.25, dot(there, dir));
-		mirrored = mix(mirrored, textureLod(lightMap, at, 3.0).rgb * 0.3, behind);
+		mirrored = mix(mirrored, textureLod(lightMap, at, 5.0).rgb * 0.3, behind);
 	}
 	if (hit < 1.0) {
 		vec4 far = vec4(0.0);
 		if (volume.w > 0.0) far = cone(volumeCorner(volume), world + vec3(0.0, volume.w, 0.0), worldDir, 0.12, volume.w * 1.5, 26);
+		// The coarse scene knows the light on the visible side only, and this ray passed behind it.
+		far.rgb *= mix(1.0, 0.3, below);
 		mirrored = mix(far.rgb + skyLight(worldDir, world) * (1.0 - far.a), mirrored, hit);
 	}
 	result = vec4(mirrored, 1.0);

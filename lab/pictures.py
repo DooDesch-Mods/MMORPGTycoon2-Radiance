@@ -25,7 +25,5 @@ if not ready: raise SystemExit(serve.wait() or 1)
 time.sleep(12)  # the title of the world fades out
 pairs = subprocess.run([sys.executable, here/"pairs.py", tag, *views]).returncode
 print(f"PAIRS {pairs}", flush=True)
-clip = subprocess.run([sys.executable, here/"clip.py", tag + "_water", "7600", "10", "6400", "380"]).returncode
-print(f"CLIP {clip}", flush=True)
 print(serve.stdout.read(), end="", flush=True)
 raise SystemExit(serve.wait() or pairs)
