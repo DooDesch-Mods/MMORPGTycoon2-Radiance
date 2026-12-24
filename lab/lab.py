@@ -65,7 +65,7 @@ def setup(package):
 
 class Game:
     def __init__(self):
-        env = dict(os.environ, SteamAppId="486860", SteamGameId="486860", RADIANCE_LAB=str(OUT), RADIANCE_SHADERS=str(BUILD.parent/"src/shaders"))
+        env = dict(os.environ, SteamAppId="486860", SteamGameId="486860", RADIANCE_LAB=str(OUT), RADIANCE_SHADERS=os.environ.get("RADIANCE_SHADERS") or str(BUILD.parent/"src/shaders"))
         self.proc = subprocess.Popen([str(GAME/"MT2.exe")], cwd=GAME, env=env, creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS)
         kernel.SetProcessAffinityMask(wintypes.HANDLE(int(self.proc._handle)), ctypes.c_size_t(15)) or say("warn: affinity not set")
         self.diag = PROFILE/"diagnostics"; self.diag.mkdir(parents=True, exist_ok=True); say(f"pid {self.proc.pid}")
