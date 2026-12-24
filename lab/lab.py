@@ -3,7 +3,7 @@
 lab.py serve [seconds] [package]   start, load the world, then answer commands; run it through _game-test/lab_slot.py; RADIANCE_WORLD names the world to copy
 lab.py ask OP [JSON]               send one command to the running lab and print the answer
 Own commands: shot NAME, look X Y Z DISTANCE, trace, set {KEY: VALUE}, restart PACKAGE, quit. PACKAGE is a name or {"package": NAME, "with": [MOD FOLDER], "prefs": {KEY: VALUE}}. Everything else goes to the Framework."""
-import ctypes, json, os, shutil, subprocess, sys, time
+import ctypes, json, os, shutil, subprocess, sys, time, winreg
 from ctypes import wintypes
 from datetime import datetime
 from pathlib import Path
@@ -115,7 +115,16 @@ def command(game, c):
     if op == "set": return [game.ask("plugin_request", {"id": "doodesch.radiance", "operation": "config.set", "arguments": {"key": k, "value": v}}) for k, v in args.items()]
     return game.ask(op, args)
 
+def steam_runs():
+    # Steam writes its user here after the login, and 0 while it is closed.
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam\ActiveProcess") as key: return winreg.QueryValueEx(key, "ActiveUser")[0] != 0
+
 def start(package):
+    for turn in range(120):
+        if steam_runs(): break
+        if turn == 0: say("warn: Steam does not run, the game would end at once; waiting for Steam")
+        time.sleep(1)
+    else: raise SystemExit("error: Steam does not run")
     setup(package); game = Game(); ok = lambda r: r["ok"]
     try:
         if (game.ask("engine_status").get("result") or {}).get("crash_report_active"): game.ask("dismiss_crash_report"); time.sleep(3)
