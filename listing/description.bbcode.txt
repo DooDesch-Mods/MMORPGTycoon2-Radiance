@@ -43,9 +43,19 @@ On an RTX 3070 Laptop at 1920x1080, High took between 1.2 and 1.9 milliseconds p
 
 [size=5][b]Compatibility[/b][/size]
 [list]
-[*]Only your own picture changes. Other players do not need the mod. It has not been tested in co-op yet.
+[*]Only your own picture changes. Other players do not need the mod.
 [*]Nothing is written into your saves.
 [*]Water shows sharp reflections only of what is on your screen. The rest is reflected as soft color.
+[/list]
+
+[size=5][b]Not tested in the game yet[/b][/size]
+This is the first version. If one of these looks wrong for you, please tell me.
+[list]
+[*]Co-op
+[*]Dungeons, the title screen and the Antialias option of the game
+[*]Night and a moving sun
+[*]Radiance together with [url=https://www.nexusmods.com/mmorpgtycoon2/mods/35]MT2 Performance[/url] or MT2 Environment (not published yet)
+[*]The latest shape of the cloud shadows, and the dark undersides of objects reflected in the water
 [/list]
 
 [size=5][b]Uninstall[/b][/size]
