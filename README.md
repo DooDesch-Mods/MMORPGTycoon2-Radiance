@@ -52,11 +52,9 @@ Change them in the in-game Mods window. They apply at once.
 
 ## Not tested in the game yet
 
+- The fix of 0.1.1 for the bright rim around buildings and plants.
 - Co-op.
-- Dungeons, the title screen and the Antialias option of the game.
-- Night and a moving sun.
-- Radiance together with MT2 Performance or MT2 Environment.
-- The latest shape of the cloud shadows, and the dark undersides of objects reflected in the water.
+- Dungeons and the title screen.
 
 ## Co-op
 
