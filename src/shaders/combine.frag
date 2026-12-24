@@ -73,7 +73,9 @@ void main() {
 			color *= mix(vec3(1.0), vec3(0.62, 0.68, 0.80), cloud * shadowInfo.z * clear * smoothstep(0.01, 0.25, bright));
 		}
 		color += bounced * (vec3(1.0) - 0.7 * saturate(color));
-		if (reflections.x > 0.0 && length(texelFetch(sceneNormal, pixel, 0).rgb * 2.0 - 1.0) > 3.0) {
+		// The length of a normal says how strongly the surface mirrors: 3 not at all, 4 like water.
+		float mirror = reflections.x * saturate(length(texelFetch(sceneNormal, pixel, 0).rgb * 2.0 - 1.0) - 3.0);
+		if (mirror > 0.0) {
 			vec4 mirrored = vec4(0.0);
 			for (int i = 0; i < 4; i++) {
 				ivec2 o = ivec2(i & 1, i >> 1);
@@ -82,7 +84,7 @@ void main() {
 			}
 			mirrored.rgb /= max(mirrored.a, 1e-4);
 			float grazing = 1.0 - saturate(dot(n, normalize(-p)));
-			color = mix(color, mirrored.rgb / (1.0 + 0.75 * mirrored.rgb), saturate(mirrored.a) * clear * reflections.x * (0.08 + 0.75 * grazing * grazing * grazing));
+			color = mix(color, mirrored.rgb / (1.0 + 0.75 * mirrored.rgb), saturate(mirrored.a) * clear * mirror * (0.08 + 0.75 * grazing * grazing * grazing));
 		}
 	}
 

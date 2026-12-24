@@ -17,7 +17,7 @@ vec3 skyLight(vec3 dir, vec3 from) {
 void main() {
 	result = vec4(0.0);
 	ivec2 pixel = ivec2(gl_FragCoord.xy);
-	// world_shaders.h marks water with a longer normal.
+	// Normals longer than 3 mark water and wet ground, see combine.frag.
 	vec3 stored = texelFetch(sceneNormal, min(pixel * 2, ivec2(full.xy) - 1), 0).rgb * 2.0 - 1.0;
 	if (length(stored) < 3.0 || reflections.x <= 0.0) return;
 	float z = texelFetch(lightMap, pixel, 0).a;
