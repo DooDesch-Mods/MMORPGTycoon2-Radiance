@@ -1,4 +1,4 @@
-"""Makes docs/before-after.png and listing/cover.png from pairs of the lab. make_pictures.py FOLDER TAG   Needs TAG_mushroom and TAG_hill, each _off and _on, in 1920x1080."""
+"""Makes docs/before-after.png and listing/cover.png from pairs of the lab. make_pictures.py FOLDER TAG   Needs TAG_mushroom, TAG_hill and TAG_coast, each _off and _on, in 1920x1080."""
 import sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
@@ -50,7 +50,7 @@ def cover():
 
 def comparisons():
     """One picture per side for the before and after slider of a store page."""
-    for view in ('mushroom', 'hill'):
+    for view in ('mushroom', 'hill', 'coast'):
         for side in ('off', 'on'):
             picture(view, side).crop(FREE).save(ROOT / f'listing/{view}_{side}.png', optimize=True)
 
