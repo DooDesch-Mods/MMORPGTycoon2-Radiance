@@ -36,6 +36,23 @@ inline void record(GLuint source, int width, int height) {
     out.write(bytes.data(), std::streamsize(bytes.size()));
     if (!--left) out.close();
 }
+// sunview.txt holds a name. What the sun sees goes to NAME_paint.raw and NAME_glow.raw, RGBA with 8 bits.
+inline void write_sun_view(GLuint paint, GLuint glow) {
+    static unsigned long long last = 0; const auto now = GetTickCount64();
+    if (now - last < 250) return;
+    last = now;
+    char folder_path[MAX_PATH]{}; GetEnvironmentVariableA("RADIANCE_LAB", folder_path, MAX_PATH); const std::string base = std::string(folder_path) + "/";
+    std::string name; { std::ifstream wish(base + "sunview.txt"); if (!(wish >> name)) return; }
+    DeleteFileA((base + "sunview.txt").c_str());
+    GLint buffer = 0; glGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &buffer); gl::BindBuffer(GL_PIXEL_PACK_BUFFER, 0); gl::ActiveTexture(GL_TEXTURE0);
+    for (const auto& [id, kind] : {std::pair{paint, "_paint.raw"}, std::pair{glow, "_glow.raw"}}) {
+        std::ofstream out(base + name + kind, std::ios::binary);
+        if (!id) continue;
+        GLint w = 0, h = 0; glBindTexture(GL_TEXTURE_2D, id); glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &w); glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &h);
+        std::vector<char> bytes(size_t(w) * h * 4); glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, bytes.data()); out.write(bytes.data(), std::streamsize(bytes.size()));
+    }
+    gl::BindBuffer(GL_PIXEL_PACK_BUFFER, GLuint(buffer));
+}
 // live.txt next to the shaders: one "name value" in each line
 inline void load_settings(Settings& s) {
     std::ifstream file(folder() + "/../../lab/live.txt");

@@ -362,6 +362,7 @@ void light_picture() {
     gl::BlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
 #ifdef RADIANCE_LIVE
     live::record(pipeline->output_framebuffer(), width, height);
+    live::write_sun_view(in.sun_paint, in.sun_glow);
 #endif
 }
 
