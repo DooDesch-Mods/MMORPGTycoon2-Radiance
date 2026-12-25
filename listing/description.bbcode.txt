@@ -1,7 +1,7 @@
 [size=6][b]MT2 Radiance[/b][/size]
 Your world looks flat, and the shade under a roof is just black? Radiance gives MMORPG Tycoon 2 new lighting.
 
-🛟 [b]Need help or found a bug?[/b] Get support at [url=https://support.doodesch.de/radiance]support.doodesch.de/radiance[/url].
+🛟 [b]Need help or found a bug?[/b] Get support at [url=https://support.doodesch.de/mmorpgtycoon2-radiance]support.doodesch.de/mmorpgtycoon2-radiance[/url].
 
 [url=https://mods.doodesch.de][img]https://mods.doodesch.de/img/badge.png[/img][/url]
 

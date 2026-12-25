@@ -2,7 +2,7 @@
 
 New lighting for MMORPG Tycoon 2: sunlight bounces, shadows are soft and water reflects the world.
 
-> 🛟 **Need help or found a bug?** Get support at [support.doodesch.de/radiance](https://support.doodesch.de/radiance).
+> 🛟 **Need help or found a bug?** Get support at [support.doodesch.de/mmorpgtycoon2-radiance](https://support.doodesch.de/mmorpgtycoon2-radiance).
 
 ![The same town without and with Radiance](listing/before-after.jpg)
 
