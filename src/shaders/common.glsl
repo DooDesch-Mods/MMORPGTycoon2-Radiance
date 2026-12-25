@@ -32,6 +32,8 @@ const float PI = 3.14159265;
 float saturate(float v) { return clamp(v, 0.0, 1.0); }
 vec3 saturate(vec3 v) { return clamp(v, vec3(0.0), vec3(1.0)); }
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+// Undoes the tone curve of the game. That curve works on the brightness as a whole, so the hue has to stay here too.
+vec3 untone(vec3 c) { return c / max(1.0 - 0.75 * luma(c), 0.1); }
 
 vec3 toLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), greaterThan(c, vec3(0.04045))); }
 vec3 toDisplay(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, greaterThan(c, vec3(0.0031308))); }

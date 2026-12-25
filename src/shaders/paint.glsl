@@ -26,7 +26,7 @@ vec3 lit(vec3 paint, vec3 world, float facing, vec3 bounce) {
 	float l = max(luma(light), 1e-4), x = l * 0.25;
 	light *= x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14) / l;
 	light = min(light, vec3(0.95));
-	return light / (1.0 - 0.75 * light) + paint * bounce;
+	return untone(light) + paint * bounce;
 }
 // Light that met this point in the last picture, for the second and every further bounce.
 vec3 bounceBefore(vec3 world, vec3 normal) {

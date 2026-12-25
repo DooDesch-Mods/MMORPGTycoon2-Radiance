@@ -22,7 +22,7 @@ void main() {
 	color = toLinear(texelFetch(sceneColor, pick, 0).rgb);
 	vec4 glow = texelFetch(sceneGlow, pick, 0);
 	// The game stores tone mapped colors. This brings the bright end back.
-	color = color / max(vec3(1.0) - 0.75 * color, vec3(0.1));
+	color = untone(color);
 	float z = linearDepth(best);
 	bool sky = best >= 0.99999;
 	vec3 n;
