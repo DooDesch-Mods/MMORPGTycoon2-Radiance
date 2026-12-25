@@ -79,30 +79,35 @@ inline std::string sun_view(std::string text) {
 inline std::string shadow(std::string text) {
     insert(text, "float calculate_shadow_illumination( vec4 worldPosition, float NdL )\n", block() + R"glsl(
 // A shadow is sharp where the object touches the ground and gets softer with the distance to it.
-// at: position and depth in the shadow map, tile: borders of its cascade, unit: map size of one world unit
-float radiance_shadow(vec3 at, vec4 tile, float unit, float slope)
+// at: position and depth in the shadow map after the bias, tile: borders of its cascade, unit: map size of one world unit
+// The unit is measured along both sides of the map. An axis of the world would look shortened when it points to the sun.
+float radiance_shadow(vec3 at, vec4 tile, vec2 unit, float slope, float bias)
 {
 	float turn = InterleavedGradientNoise(gl_FragCoord.xy) * 6.2831853;
-	// Ground in low sun falls away steeply on the way of the light. Without its full slope it would shadow itself in dots.
-	float perUnit = min(slope, 8.0) / max(shadowDepthRange, 1.0);
+	vec2 texel = 1.0 / vec2(textureSize(shadowTexture, 0));
 	// Below this radius the edge would show the single points of the map.
-	float least = max(0.14, 0.75 / (float(textureSize(shadowTexture, 0).x) * max(unit, 1e-6)));
+	vec2 least = 0.75 * texel;
+	// Ground falls away on the way of the light. A sample beside the center needs that distance on top, or lit ground shadows itself.
+	// The bias of the game already holds a part of it. In low sun, more than needed would swallow the shadows of characters.
+	float perUnit = min(slope, 8.0) / max(shadowDepthRange, 1.0);
+	float grain = 0.7 * max(texel.x / unit.x, texel.y / unit.y);
 	float sum = 0.0, blockers = 0.0;
 	for (int i = 0; i < 12; i++)
 	{
 		// Most samples lie near the center. Spread evenly they would miss a character or a fence post in some pixels.
 		vec2 o = VogelDiskSample(i, 12, turn);
-		o *= length(o) * max(1.8, least);
-		float d = texture(shadowTexture, clamp(at.xy + o * unit, tile.xy, tile.zw)).r;
-		if (d < at.z - length(o) * perUnit) { sum += at.z - d; blockers += 1.0; }
+		o *= length(o) * max(1.8 * unit, least);
+		float d = texture(shadowTexture, clamp(at.xy + o, tile.xy, tile.zw)).r;
+		if (d < at.z - max((length(o / unit) + grain) * perUnit - bias, 0.0)) { sum += at.z - d; blockers += 1.0; }
 	}
 	if (blockers == 0.0) return 1.0;
-	float radius = clamp(sum / blockers * shadowDepthRange * 0.045, least, max(1.8, least));
+	vec2 radius = max(clamp(sum / blockers * shadowDepthRange * 0.045, 0.14, 1.8) * unit, least);
 	float hit = 0.0;
 	for (int i = 0; i < 16; i++)
 	{
 		vec2 o = VogelDiskSample(i, 16, turn) * radius;
-		if (texture(shadowTexture, clamp(at.xy + o * unit, tile.xy, tile.zw)).r < at.z - length(o) * perUnit) hit += 1.0 / 16.0;
+		float d = texture(shadowTexture, clamp(at.xy + o, tile.xy, tile.zw)).r;
+		if (d < at.z - max((length(o / unit) + grain) * perUnit - bias, 0.0)) hit += 1.0 / 16.0;
 	}
 	return 1.0 - hit;
 }
@@ -113,7 +118,15 @@ float radiance_shadow(vec3 at, vec4 tile, float unit, float slope)
 				if (NdL <= 0.0) return illuminated;
 				vec2 corner = cascades ? floor(shadowCoord.xy * 2.0) * 0.5 : vec2(0.0);
 				vec4 tile = vec4(corner + 0.0005, corner + (cascades ? 0.4995 : 0.9995));
-				return illuminated * radiance_shadow(shadowCoordinateWdivide.xyz, tile, shadowSampleOffset, biasSlopeAmt);
+				mat4 toMap = worldToLight[0];
+				if (cascades)
+				{
+					vec4 which = getCascadeWeights(viewPosition.z, cascadeNear, cascadeFar);
+					toMap = worldToLight[0] * which.x + worldToLight[1] * which.y + worldToLight[2] * which.z + worldToLight[3] * which.w;
+				}
+				vec2 unit = vec2(length(vec3(toMap[0].x, toMap[1].x, toMap[2].x)), length(vec3(toMap[0].y, toMap[1].y, toMap[2].y)));
+				unit = max(unit * (cascades ? 0.5 : 1.0), vec2(1e-6));
+				return illuminated * radiance_shadow(shadowCoordinateWdivide.xyz, tile, unit, biasSlopeAmt, bias);
 			}
 )glsl", "");
     return text;
