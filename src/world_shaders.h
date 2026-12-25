@@ -83,16 +83,21 @@ inline std::string shadow(std::string text) {
 float radiance_shadow(vec3 at, vec4 tile, float unit, float slope)
 {
 	float turn = InterleavedGradientNoise(gl_FragCoord.xy) * 6.2831853;
-	float perUnit = min(slope, 2.0) / max(shadowDepthRange, 1.0);
+	// Ground in low sun falls away steeply on the way of the light. Without its full slope it would shadow itself in dots.
+	float perUnit = min(slope, 8.0) / max(shadowDepthRange, 1.0);
+	// Below this radius the edge would show the single points of the map.
+	float least = max(0.14, 0.75 / (float(textureSize(shadowTexture, 0).x) * max(unit, 1e-6)));
 	float sum = 0.0, blockers = 0.0;
-	for (int i = 0; i < 8; i++)
+	for (int i = 0; i < 12; i++)
 	{
-		vec2 o = VogelDiskSample(i, 8, turn) * 1.8;
+		// Most samples lie near the center. Spread evenly they would miss a character or a fence post in some pixels.
+		vec2 o = VogelDiskSample(i, 12, turn);
+		o *= length(o) * max(1.8, least);
 		float d = texture(shadowTexture, clamp(at.xy + o * unit, tile.xy, tile.zw)).r;
 		if (d < at.z - length(o) * perUnit) { sum += at.z - d; blockers += 1.0; }
 	}
 	if (blockers == 0.0) return 1.0;
-	float radius = clamp(sum / blockers * shadowDepthRange * 0.045, 0.14, 1.8) * mix(1.0, radiance.world.x, 0.5);
+	float radius = clamp(sum / blockers * shadowDepthRange * 0.045, least, max(1.8, least));
 	float hit = 0.0;
 	for (int i = 0; i < 16; i++)
 	{
