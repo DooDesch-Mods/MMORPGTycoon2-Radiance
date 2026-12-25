@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.4
+
+### Fixed
+
+- In regions with warm light, bright houses cast a strong orange glow on the ground around them. Bounced light now keeps the hue of the surface it comes from.
+
 ## 0.1.3
 
 ### Fixed
