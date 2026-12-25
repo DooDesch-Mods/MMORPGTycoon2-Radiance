@@ -47,6 +47,7 @@ On an RTX 3070 Laptop at 1920x1080, High took between 1.2 and 2.5 milliseconds p
 [*]Only your own picture changes. Other players do not need the mod.
 [*]Nothing is written into your saves.
 [*]It runs together with [url=https://www.nexusmods.com/mmorpgtycoon2/mods/35]MT2 Performance[/url].
+[*][b]With [url=https://www.nexusmods.com/mmorpgtycoon2/mods/39]MT2 Environment[/url]:[/b] your world gets day and night. The gallery shows both mods together.
 [*]Water shows sharp reflections only of what is on your screen. The rest is reflected as soft color.
 [*]Made for the open world, from small villages to long coasts. If a Dungeon looks off, tell me.
 [/list]
