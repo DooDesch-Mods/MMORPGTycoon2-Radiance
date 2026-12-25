@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.5
+
+### Fixed
+
+- Shadows of characters and other small things flickered and broke up into dots. They are whole now.
+- In low sun, single dark dots no longer appear on lit ground.
+- The edges of shadows no longer show steps when you zoom out.
+
 ## 0.1.4
 
 ### Fixed
