@@ -3,7 +3,7 @@
   "name": "Radiance",
   "description": "Bounced light, soft shadows and richer colors for the whole world.",
   "icon": "icon-light",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "api_version": "1.0.0",
   "type": "native",
   "entry": "MT2Radiance.dll",
