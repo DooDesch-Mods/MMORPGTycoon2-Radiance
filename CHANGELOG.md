@@ -4,7 +4,7 @@
 
 ### Fixed
 
-- Since 0.1.5, characters lost their shadows when the sun stood low. They keep them now at every hour.
+- Since 0.1.5, characters could lose part of their shadows when the sun stood low.
 
 ## 0.1.5
 
