@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.7
+
+### Changed
+
+- The Mods window of MT2 Mod Framework 0.10.0 and newer shows a game icon for Radiance.
+
 ## 0.1.6
 
 ### Fixed
